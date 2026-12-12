@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { profile, weight } from "@/test/fixtures";
 import { useProfile } from "./use-profile";
 import { useSave } from "./use-save";
-import { useToday } from "./use-today";
 
 const server = { userId: "0190f0a0-0000-7000-8000-000000000001", version: 1, createdAt: "2026-12-12T00:00:00Z", updatedAt: "2026-12-12T00:00:00Z", deletedAt: null };
 const stubFetch = (status: number, body: unknown) => {
@@ -58,22 +57,18 @@ describe("useSave", () => {
   });
 });
 
-describe("useToday", () => {
-  it("gives today's date on this device after mount", async () => {
-    const { result } = renderHook(() => useToday());
-    await waitFor(() => expect(result.current).toMatch(/^\d{4}-\d{2}-\d{2}$/));
-  });
-});
-
 describe("useProfile", () => {
   it("gives the profile, or null before setup", async () => {
     const p = profile();
     stubFetch(200, { data: [{ ...p, ...server }] });
     const { result } = renderHook(() => useProfile());
     await waitFor(() => expect(result.current.state).toMatchObject({ status: "success", data: { id: p.id } }));
+    expect(result.current.today).toBe(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()));
+    expect(result.current.units).toBe("metric");
     stubFetch(200, { data: [] });
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.state).toEqual({ status: "success", data: null }));
+    expect(result.current.today).toBe(new Intl.DateTimeFormat("en-CA").format(new Date()));
     stubFetch(401, { error: { code: "unauthorized", message: "Please sign in.", retryable: false } });
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.state).toMatchObject({ status: "error", error: { code: "unauthorized" } }));

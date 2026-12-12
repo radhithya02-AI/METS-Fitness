@@ -6,7 +6,7 @@ import { authClient } from "../auth/auth-client";
 import type { Stored } from "@/domain/entities";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
 import { useSave } from "../use-save";
-import { ACTIVITY_LABELS, draftToProfile, type ProfileDraft } from "./profile-draft";
+import { ACTIVITY_LABELS, draftToProfile, switchUnits, type ProfileDraft } from "./profile-draft";
 
 type Props = { draft: ProfileDraft; version?: number; onSaved: (p: Stored<"profile">) => void; onCancel?: () => void };
 
@@ -51,7 +51,7 @@ export function ProfileForm({ draft: initial, version, onSaved, onCancel }: Prop
           </Field>
           <Field id="p-units" label="Units">
             {(p) => (
-              <select {...p} className={inputClass} value={d.unitSystem} onChange={(e) => set("unitSystem", e.target.value as ProfileDraft["unitSystem"])}>
+              <select {...p} className={inputClass} value={d.unitSystem} onChange={(e) => setD(switchUnits(d, e.target.value as ProfileDraft["unitSystem"]))}>
                 <option value="metric">Metric (kg, cm)</option>
                 <option value="imperial">Imperial (lb, in)</option>
               </select>

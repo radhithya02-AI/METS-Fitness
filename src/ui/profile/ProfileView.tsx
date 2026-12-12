@@ -10,9 +10,8 @@ import { authClient } from "../auth/auth-client";
 import { Button, Card } from "../components/form";
 import { ErrorState, PageHeader } from "../components/states";
 import { fmt } from "../forms";
-import { useProfile } from "../use-profile";
+import { deviceTimeZone, useProfile } from "../use-profile";
 import { useRequest } from "../use-request";
-import { deviceTimeZone, useToday } from "../use-today";
 import { ACTIVITY_LABELS, newProfileDraft, profileToDraft } from "./profile-draft";
 import { ProfileForm } from "./ProfileForm";
 import { TargetsCard } from "./TargetsCard";
@@ -60,8 +59,8 @@ function ProfileSummary({ p, onEdit }: { p: Stored<"profile">; onEdit: () => voi
 }
 
 function Content() {
-  const today = useToday();
   const profile = useProfile();
+  const { today } = profile;
   const targets = useRequest("targets", loadTargets);
   const weights = useRequest(today, loadRecentWeights);
   const [editing, setEditing] = useState(false);

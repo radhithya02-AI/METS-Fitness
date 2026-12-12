@@ -12,6 +12,11 @@ export type AuthConfig = {
   secret: string;
   /** Public origin of the app, e.g. http://localhost:3000. Requests from other origins are refused. */
   baseURL: string;
+  /**
+   * Header holding the client IP for sign-in rate limits. It must be one the host overwrites on every
+   * request (e.g. `x-vercel-forwarded-for` on Vercel); a header the client can set lets attackers dodge the limit.
+   */
+  ipHeader?: string | undefined;
 };
 
 const DAY_S = 86_400;
@@ -21,7 +26,7 @@ const MINUTE_S = 60;
  * Email and password sign-in with Better Auth. Users, sessions and password hashes live in our own
  * Postgres; sessions are opaque tokens in an httpOnly, SameSite=Lax cookie.
  */
-export function createAuth(db: Database, config: AuthConfig) {
+export function createAuth(db: Database, { ipHeader = "x-forwarded-for", ...config }: AuthConfig) {
   return betterAuth({
     ...config,
     basePath: "/api/auth",
@@ -37,7 +42,7 @@ export function createAuth(db: Database, config: AuthConfig) {
       customRules: { "/sign-in/email": { window: MINUTE_S, max: 5 }, "/sign-up/email": { window: MINUTE_S, max: 5 } },
     },
     // Explicit so tests run the same origin (CSRF) check as production; Better Auth skips it under test runners by default.
-    advanced: { database: { generateId: "uuid" }, disableOriginCheck: false },
+    advanced: { database: { generateId: "uuid" }, disableOriginCheck: false, ipAddress: { ipAddressHeaders: [ipHeader] } },
     telemetry: { enabled: false },
   });
 }

@@ -13,7 +13,8 @@ const none = ok<Warning[]>([]);
 
 async function timezoneOf({ repos, userId }: RuleContext): Promise<string> {
   const [profile] = await repos.profile.list(userId);
-  return profile?.timezone ?? "UTC";
+  // Before a profile exists, use the zone where the day starts first, so "today" on any device is accepted.
+  return profile?.timezone ?? "Etc/GMT-14";
 }
 
 type Rule<E extends EntityName> = (value: EntityValue<E>, ctx: RuleContext) => Promise<Result<Warning[]>>;

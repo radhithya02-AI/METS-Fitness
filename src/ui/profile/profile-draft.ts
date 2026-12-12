@@ -1,7 +1,6 @@
-import { round } from "@/domain/base";
 import { newId } from "@/domain/ids";
 import type { NutritionTarget, UserProfile } from "@/domain/profile";
-import { displayLength, kgToLb, lengthToCm, weightToKg } from "@/domain/units";
+import { displayLength, lengthToCm, weightForInput, weightToKg } from "@/domain/units";
 import { num, str } from "../forms";
 
 export type ProfileDraft = {
@@ -41,12 +40,11 @@ export const newProfileDraft = (timezone: string, name = ""): ProfileDraft => ({
 });
 
 export function profileToDraft(p: UserProfile): ProfileDraft {
-  const imperial = p.unitSystem === "imperial";
   const rate = Math.abs(p.goalRateKgPerWeek);
   return {
     ...p,
     height: str(displayLength(p.heightCm, p.unitSystem)),
-    rate: str(imperial ? round(kgToLb(rate), 2) : rate),
+    rate: str(weightForInput(rate, p.unitSystem, 2)),
   };
 }
 
@@ -67,6 +65,19 @@ export function draftToProfile(d: ProfileDraft): unknown {
     activityLevel: d.activityLevel,
     goal: d.goal,
     goalRateKgPerWeek: rateKg === undefined ? undefined : d.goal === "lose" ? -rateKg : rateKg,
+  };
+}
+
+/** Converts the height and rate fields when the unit system changes, so the values keep their meaning. */
+export function switchUnits(d: ProfileDraft, unitSystem: ProfileDraft["unitSystem"]): ProfileDraft {
+  if (unitSystem === d.unitSystem) return d;
+  const height = num(d.height);
+  const rate = num(d.rate);
+  return {
+    ...d,
+    unitSystem,
+    height: height === undefined ? d.height : str(displayLength(lengthToCm(height, d.unitSystem), unitSystem)),
+    rate: rate === undefined ? d.rate : str(weightForInput(weightToKg(rate, d.unitSystem), unitSystem, 2)),
   };
 }
 

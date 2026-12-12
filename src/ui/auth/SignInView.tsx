@@ -3,12 +3,11 @@
 import { useState } from "react";
 import type { AppError } from "@/domain/result";
 import { Button, Field, FormMessages, inputClass } from "../components/form";
-import { authClient } from "./auth-client";
+import { authClient, safeNext } from "./auth-client";
 
 const auth = authClient();
 
-/** Only same-site paths, so the `next` parameter can't send people to another site. */
-const safeNext = (next: string | null): string => (next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+
 
 export function SignInView() {
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
@@ -27,7 +26,7 @@ export function SignInView() {
       return;
     }
     // A full load so the new session cookie reaches the server-side redirect check.
-    window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next")));
+    window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next"), window.location.origin));
   }
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });

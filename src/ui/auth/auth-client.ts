@@ -34,6 +34,8 @@ export function authClient(fetcher: typeof fetch = (input, init) => fetch(input,
     signIn: (email: string, password: string) => post("/sign-in/email", { email, password }, fetcher),
     signUp: (name: string, email: string, password: string) => post("/sign-up/email", { name, email, password }, fetcher),
     signOut: () => post("/sign-out", {}, fetcher),
+    /** Asks the server for the session, which also renews the cookie as the 30-day session rolls forward. */
+    refreshSession: () => fetcher("/api/auth/get-session").then(() => undefined, () => undefined),
     /** The signed-in account's name, used to prefill the profile. Null when unknown. */
     accountName: async (): Promise<string | null> => {
       const res = await fetcher("/api/auth/get-session").catch(() => null);
@@ -41,4 +43,11 @@ export function authClient(fetcher: typeof fetch = (input, init) => fetch(input,
       return sessionName.catch(null).parse(body)?.user.name ?? null;
     },
   };
+}
+
+/** Where to go after sign-in: only a path on this site, so `?next=` can't send people elsewhere (e.g. `/\\evil.com`). */
+export function safeNext(next: string | null, origin: string): string {
+  if (!next) return "/";
+  const url = new URL(next, origin);
+  return url.origin === origin ? url.pathname + url.search : "/";
 }

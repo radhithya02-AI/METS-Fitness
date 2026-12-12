@@ -22,6 +22,12 @@ const M_PER_MI = 1609.344;
 export const distanceToM = (value: number, system: UnitSystem): number => round(value * (system === "imperial" ? M_PER_MI : 1000), 0);
 /** Distance in km or miles for display. */
 export const mToDistance = (m: number, system: UnitSystem): number => round(m / (system === "imperial" ? M_PER_MI : 1000), 2);
+/**
+ * A stored weight as an edit form shows it: kg at the stored 0.01 precision, or lb at `lbDecimals`,
+ * so opening and re-saving an entry doesn't change it.
+ */
+export const weightForInput = (kg: number, system: UnitSystem, lbDecimals = 1): number =>
+  system === "imperial" ? round(kgToLb(kg), lbDecimals) : round(kg, 2);
 /** Body or lifted weight from the user's unit to kg. */
 export const weightToKg = (value: number, system: UnitSystem): number => (system === "imperial" ? lbToKg(value) : round(value, 2));
 /** Height or waist from the user's unit to cm, at 0.1 cm. */

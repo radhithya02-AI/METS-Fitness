@@ -13,7 +13,6 @@ import { fmt, nowTime, timeOf } from "../forms";
 import { useProfile } from "../use-profile";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
-import { useToday } from "../use-today";
 import { newWorkoutDraft, workoutToDraft, type WorkoutDraft } from "./workout-draft";
 import { WorkoutForm } from "./WorkoutForm";
 
@@ -22,7 +21,7 @@ const loadExercises = () => api.exercises.list();
 
 const STATUS_LABEL = { planned: "Planned", in_progress: "In progress", completed: "Completed" } as const;
 
-function WorkoutCard({ w, units, names, onEdit, onDeleted }: { w: Stored<"workouts">; units: UnitSystem; names: Map<string, string>; onEdit: () => void; onDeleted: () => void }) {
+function WorkoutCard({ w, units, names, canEdit, onEdit, onDeleted }: { w: Stored<"workouts">; units: UnitSystem; names: Map<string, string>; canEdit: boolean; onEdit: () => void; onDeleted: () => void }) {
   const { remove, saving, error } = useSave("workouts");
   const t = sessionTotals(w);
   const vol = displayWeight(t.volumeKg, units);
@@ -54,7 +53,9 @@ function WorkoutCard({ w, units, names, onEdit, onDeleted }: { w: Stored<"workou
       {w.notes && <p className="mt-2 text-sm text-muted">{w.notes}</p>}
       <FormMessages error={error} />
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button onClick={onEdit}>Edit</Button>
+        <Button onClick={onEdit} disabled={!canEdit}>
+          Edit
+        </Button>
         <DeleteButton disabled={saving} onConfirm={async () => (await remove(w)) && onDeleted()} />
       </div>
     </li>
@@ -63,20 +64,21 @@ function WorkoutCard({ w, units, names, onEdit, onDeleted }: { w: Stored<"workou
 
 /** Workouts for one day: strength sets with reps and load, cardio with time and distance. */
 export function TrainingView() {
-  const today = useToday();
+  const profile = useProfile();
+  const { today, units } = profile;
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
   const workouts = useRequest(date, loadWorkouts);
   const exercises = useRequest("exercises", loadExercises);
-  const profile = useProfile();
   const [editing, setEditing] = useState<{ draft: WorkoutDraft; version?: number } | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
 
   if (!today || !date) return <PageHeader title="Training" />;
-  const { units } = profile;
   const catalog = exercises.state.status === "success" ? exercises.state.data : [];
   const names = new Map(catalog.map((e) => [e.id, e.name]));
-  const failed = [workouts, exercises].find((r) => r.state.status === "error");
+  const failed = [workouts, exercises, profile].find((r) => r.state.status === "error");
+  // Units come from the profile: never open a form while they are unknown, or lb could be saved as kg.
+  const ready = exercises.state.status === "success" && profile.state.status === "success";
 
   return (
     <>
@@ -100,7 +102,7 @@ export function TrainingView() {
             }}
           />
         ) : (
-          <Button variant="primary" className="w-full sm:w-auto" disabled={exercises.state.status !== "success" || profile.state.status === "loading"} onClick={() => setEditing({ draft: newWorkoutDraft(date, nowTime()) })}>
+          <Button variant="primary" className="w-full sm:w-auto" disabled={!ready} onClick={() => setEditing({ draft: newWorkoutDraft(date, nowTime()) })}>
             Log workout
           </Button>
         )}
@@ -116,7 +118,7 @@ export function TrainingView() {
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2">
             {workouts.state.data.map((w) => (
-              <WorkoutCard key={w.id} w={w} units={units} names={names} onDeleted={workouts.reload} onEdit={() => { setWarnings([]); setEditing({ draft: workoutToDraft(w, units), version: w.version }); }} />
+              <WorkoutCard key={w.id} w={w} units={units} names={names} canEdit={ready} onDeleted={workouts.reload} onEdit={() => { setWarnings([]); setEditing({ draft: workoutToDraft(w, units), version: w.version }); }} />
             ))}
           </ul>
         )}

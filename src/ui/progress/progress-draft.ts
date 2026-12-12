@@ -1,6 +1,6 @@
 import type { Habit } from "@/domain/habit";
 import { newId } from "@/domain/ids";
-import { displayLength, displayWeight, lengthToCm, weightToKg, type UnitSystem } from "@/domain/units";
+import { displayLength, lengthToCm, weightForInput, weightToKg, type UnitSystem } from "@/domain/units";
 import type { WeightLog } from "@/domain/weight";
 import { num, str, timeOf, toInstant } from "../forms";
 
@@ -13,7 +13,7 @@ export const weightToDraft = (w: WeightLog, units: UnitSystem): WeightDraft => (
   id: w.id,
   localDate: w.localDate,
   time: timeOf(w.occurredAt),
-  weight: str(displayWeight(w.weightKg, units).value),
+  weight: str(weightForInput(w.weightKg, units)),
   bodyFatPct: str(w.bodyFatPct),
   waist: w.waistCm === undefined ? "" : str(displayLength(w.waistCm, units)),
   note: w.note ?? "",
@@ -34,15 +34,15 @@ export function draftToWeight(d: WeightDraft, units: UnitSystem): unknown {
   };
 }
 
-export type HabitDraft = { name: string; kind: Habit["kind"]; target: string; unit: string; scheduleType: Habit["schedule"]["type"]; days: number[]; times: string };
+export type HabitDraft = { id: string; name: string; kind: Habit["kind"]; target: string; unit: string; scheduleType: Habit["schedule"]["type"]; days: number[]; times: string };
 
-export const newHabitDraft = (): HabitDraft => ({ name: "", kind: "check", target: "", unit: "", scheduleType: "daily", days: [1, 2, 3, 4, 5], times: "3" });
+export const newHabitDraft = (): HabitDraft => ({ id: newId(), name: "", kind: "check", target: "", unit: "", scheduleType: "daily", days: [1, 2, 3, 4, 5], times: "3" });
 
 export function draftToHabit(d: HabitDraft): unknown {
   const schedule =
     d.scheduleType === "daily" ? { type: "daily" } : d.scheduleType === "weekdays" ? { type: "weekdays", days: [...d.days].sort() } : { type: "times_per_week", times: num(d.times) };
   return {
-    id: newId(),
+    id: d.id,
     name: d.name,
     kind: d.kind,
     ...(d.kind !== "check" && { target: num(d.target), ...(d.unit.trim() && { unit: d.unit.trim() }) }),

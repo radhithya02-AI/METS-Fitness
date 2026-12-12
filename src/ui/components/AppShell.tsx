@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SessionRefresh } from "../auth/SessionRefresh";
 import { NavLinks } from "./NavLinks";
 
 /**
@@ -15,6 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <p className="mb-6 hidden text-center text-sm font-bold tracking-wide text-accent sm:block lg:px-6 lg:text-left lg:text-base">METS</p>
         <NavLinks />
       </nav>
+      <SessionRefresh />
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pb-10 lg:px-10 lg:pt-10">{children}</main>
     </div>
   );

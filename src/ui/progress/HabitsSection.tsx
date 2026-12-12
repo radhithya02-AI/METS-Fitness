@@ -127,7 +127,7 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
           </Button>
         ) : (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = num(value); if (v !== undefined) void record(v); }}>
-            <input aria-label={`${habit.name} amount`} inputMode="decimal" className={`${inputClass} w-24`} value={value} onChange={(e) => setValue(e.target.value)} />
+            <input aria-label={`${habit.name} amount`} inputMode="decimal" className={`${inputClass} w-24!`} value={value} onChange={(e) => setValue(e.target.value)} />
             <Button type="submit" disabled={logSave.saving}>
               Save
             </Button>

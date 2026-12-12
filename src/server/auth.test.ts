@@ -73,6 +73,14 @@ describe("sign-in", () => {
     expect((await post("/sign-in/email", { email: "adhi@example.com", password: "correct horse battery" }, { origin: "https://evil.example" })).status).toBe(403);
   });
 
+  it("rate-limits by the configured trusted header, ignoring a forged x-forwarded-for", async () => {
+    auth = createAuth(await testDb(), { secret: "test-secret-that-is-at-least-32-chars", baseURL: ORIGIN, ipHeader: "x-real-client-ip" });
+    await signUp();
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await post("/sign-in/email", { email: "adhi@example.com", password: "wrong password!!" }, { "x-real-client-ip": "10.1.1.1" })).status);
+    expect(statuses[5]).toBe(429);
+  });
+
   it("rate-limits repeated sign-in attempts from one address", async () => {
     await signUp();
     const attempt = () => post("/sign-in/email", { email: "adhi@example.com", password: "wrong password!!" }, { "x-forwarded-for": "10.9.9.9" });

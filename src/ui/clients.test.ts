@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { weight } from "@/test/fixtures";
 import { weightLogInput } from "@/domain/weight";
 import { entityClient } from "./api-client";
-import { authClient } from "./auth/auth-client";
+import { authClient, safeNext } from "./auth/auth-client";
 
 const server = { userId: "0190f0a0-0000-7000-8000-000000000001", version: 1, createdAt: "2026-12-12T00:00:00Z", updatedAt: "2026-12-12T00:00:00Z", deletedAt: null };
 const reply = (status: number, body: unknown) => vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(JSON.stringify(body), { status }));
@@ -64,10 +64,26 @@ describe("authClient", () => {
     expect(await offline.signIn("a@b.co", "pw")).toMatchObject({ error: { code: "network", retryable: true } });
   });
 
+  it("refreshes the session without throwing", async () => {
+    const f = reply(200, {});
+    await authClient(f as unknown as typeof fetch).refreshSession();
+    expect(f.mock.calls[0]![0]).toBe("/api/auth/get-session");
+    await expect(authClient(vi.fn(async () => { throw new TypeError("offline"); }) as unknown as typeof fetch).refreshSession()).resolves.toBeUndefined();
+  });
+
   it("reads the account name from the session, or null", async () => {
     expect(await authClient(reply(200, { user: { name: "Adhi" } }) as unknown as typeof fetch).accountName()).toBe("Adhi");
     expect(await authClient(reply(200, null) as unknown as typeof fetch).accountName()).toBeNull();
     expect(await authClient(reply(401, {}) as unknown as typeof fetch).accountName()).toBeNull();
     expect(await authClient(vi.fn(async () => { throw new TypeError("offline"); }) as unknown as typeof fetch).accountName()).toBeNull();
+  });
+});
+
+describe("safeNext", () => {
+  const origin = "https://mets.example";
+  it("keeps same-site paths and drops everything else", () => {
+    expect(safeNext("/nutrition?x=1", origin)).toBe("/nutrition?x=1");
+    expect(safeNext(null, origin)).toBe("/");
+    for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com/x", "\\\\evil.com"]) expect(safeNext(bad, origin)).toBe("/");
   });
 });

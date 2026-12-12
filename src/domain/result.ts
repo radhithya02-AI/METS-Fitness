@@ -39,11 +39,11 @@ function message(issue: z.core.$ZodIssue): string {
     case "invalid_type":
       return issue.input === undefined || issue.input === "" ? "Required." : issue.expected === "number" ? "Enter a number." : issue.message;
     case "too_small":
-      if (issue.origin === "number") return `Must be at least ${issue.minimum}.`;
+      if (issue.origin === "number") return issue.inclusive ? `Must be at least ${issue.minimum}.` : `Must be more than ${issue.minimum}.`;
       if (issue.origin === "string") return issue.minimum === 1 ? "Required." : `Use at least ${issue.minimum} characters.`;
       return issue.message;
     case "too_big":
-      if (issue.origin === "number") return `Must be at most ${issue.maximum}.`;
+      if (issue.origin === "number") return issue.inclusive ? `Must be at most ${issue.maximum}.` : `Must be less than ${issue.maximum}.`;
       if (issue.origin === "string") return `Use at most ${issue.maximum} characters.`;
       return issue.message;
     default:

@@ -1,5 +1,5 @@
 import { newId } from "@/domain/ids";
-import { displayWeight, distanceToM, mToDistance, weightToKg, type UnitSystem } from "@/domain/units";
+import { distanceToM, weightForInput, mToDistance, weightToKg, type UnitSystem } from "@/domain/units";
 import type { WorkoutSession } from "@/domain/workout";
 import { num, str, timeOf, toInstant } from "../forms";
 
@@ -64,7 +64,7 @@ export function workoutToDraft(w: WorkoutSession, units: UnitSystem): WorkoutDra
       exerciseKind: e.exerciseKind,
       sets: e.sets.map((s) => ({
         reps: str(s.reps),
-        weight: s.weightKg === undefined ? "" : str(displayWeight(s.weightKg, units).value),
+        weight: s.weightKg === undefined ? "" : str(weightForInput(s.weightKg, units)),
         rpe: str(s.rpe),
         minutes: s.durationSec === undefined ? "" : str(Math.round((s.durationSec / 60) * 10) / 10),
         distance: s.distanceM === undefined ? "" : str(mToDistance(s.distanceM, units)),

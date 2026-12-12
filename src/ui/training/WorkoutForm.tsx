@@ -25,12 +25,15 @@ const small = `${inputClass} px-1 text-center`;
 
 function NewExercise({ onCreated }: { onCreated: (e: Stored<"exercises">) => void }) {
   const [name, setName] = useState("");
+  // Made once per new exercise, so a retried create can't add a duplicate.
+  const [id, setId] = useState(newId);
   const [kind, setKind] = useState<Stored<"exercises">["kind"]>("strength");
   const { save, saving, fieldError, error } = useSave("exercises");
   async function create() {
-    const r = await save({ id: newId(), name, kind });
+    const r = await save({ id, name, kind });
     if (r.ok) {
       setName("");
+      setId(newId());
       onCreated(r.value.data);
     }
   }
@@ -38,7 +41,13 @@ function NewExercise({ onCreated }: { onCreated: (e: Stored<"exercises">) => voi
     <div className="rounded-xl border border-dashed border-line p-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <Field id="ex-new-name" label="New exercise" error={fieldError("name")}>
-          {(p) => <input {...p} aria-invalid={p.invalid} className={inputClass} placeholder="e.g. Back squat" value={name} onChange={(e) => setName(e.target.value)} />}
+          {(p) => <input {...p} aria-invalid={p.invalid} className={inputClass} placeholder="e.g. Back squat" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => {
+            // This sits inside the workout form: Enter creates the exercise instead of saving the workout.
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void create();
+            }
+          }} />}
         </Field>
         <Field id="ex-new-kind" label="Type">
           {(p) => (

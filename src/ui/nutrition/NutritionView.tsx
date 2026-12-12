@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, PageHeader } from "../components/states";
 import { fmt, nowTime } from "../forms";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
-import { useToday } from "../use-today";
+import { useProfile } from "../use-profile";
 import { MealForm } from "./MealForm";
 import { MEAL_TYPES, mealToDraft, newMealDraft, type MealDraft } from "./meal-draft";
 
@@ -86,7 +86,7 @@ function MealCard({ meal, onEdit, onDeleted }: { meal: Stored<"meals">; onEdit: 
 
 /** Meals for one day, with totals against the day's target. Any day in the last 365 can be logged or edited. */
 export function NutritionView() {
-  const today = useToday();
+  const { today } = useProfile();
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
   const meals = useRequest(date, loadMeals);

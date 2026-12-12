@@ -7,7 +7,7 @@ import { workoutSessionInput } from "@/domain/workout";
 import { profile, uuid7 } from "@/test/fixtures";
 import { fmt, macroKcalOf, num, str, timeOf, toInstant } from "./forms";
 import { draftToMeal, emptyItem, mealToDraft, mealTypeAt, newMealDraft } from "./nutrition/meal-draft";
-import { draftToProfile, draftToTarget, EMPTY_TARGET, newProfileDraft, profileToDraft, targetToDraft } from "./profile/profile-draft";
+import { switchUnits, draftToProfile, draftToTarget, EMPTY_TARGET, newProfileDraft, profileToDraft, targetToDraft } from "./profile/profile-draft";
 import { draftToHabit, draftToWeight, newHabitDraft, newWeightDraft, weightToDraft } from "./progress/progress-draft";
 import { draftToWorkout, emptySet, newWorkoutDraft, nextSet, workoutToDraft } from "./training/workout-draft";
 
@@ -92,6 +92,8 @@ describe("weight and habit drafts", () => {
     const metric = weightLogInput.parse(draftToWeight({ ...newWeightDraft("2026-12-12", "07:00"), weight: "80", waist: "90" }, "metric"));
     expect(metric).toMatchObject({ weightKg: 80, waistCm: 90 });
     expect(weightToDraft(metric, "metric")).toMatchObject({ weight: "80", waist: "90", bodyFatPct: "" });
+    // Editing keeps the stored 0.01 kg precision instead of the 0.1 shown in lists.
+    expect(weightToDraft({ ...metric, weightKg: 72.25 }, "metric").weight).toBe("72.25");
     expect(weightToDraft({ ...metric, waistCm: undefined }, "metric").waist).toBe("");
   });
   it("builds each schedule type", () => {
@@ -112,6 +114,13 @@ describe("profile and target drafts", () => {
     expect(userProfileInput.parse(draftToProfile(d))).toMatchObject({ heightCm: 177.8, goalRateKgPerWeek: -0.45 });
     expect(userProfileInput.parse(draftToProfile({ ...d, goal: "gain", rate: "0.5" })).goalRateKgPerWeek).toBe(0.23);
     expect(userProfileInput.parse(draftToProfile({ ...d, goal: "maintain", rate: "" })).goalRateKgPerWeek).toBe(0);
+  });
+  it("converts height and rate when the units change", () => {
+    const d = { ...newProfileDraft("UTC"), height: "180", goal: "lose" as const, rate: "0.5" };
+    expect(switchUnits(d, "imperial")).toMatchObject({ unitSystem: "imperial", height: "70.9", rate: "1.1" });
+    expect(switchUnits(switchUnits(d, "imperial"), "metric")).toMatchObject({ height: "180.1", rate: "0.5" });
+    expect(switchUnits({ ...d, height: "", rate: "" }, "imperial")).toMatchObject({ height: "", rate: "" });
+    expect(switchUnits(d, "metric")).toBe(d);
   });
   it("reports every missing field on a new profile", () => {
     const r = userProfileInput.safeParse(draftToProfile({ ...newProfileDraft("UTC"), goal: "lose", rate: "" }));

@@ -7,7 +7,6 @@ import { fmt } from "../forms";
 import { AsyncCard, ErrorState, PageHeader } from "../components/states";
 import { useRequest } from "../use-request";
 import { useProfile } from "../use-profile";
-import { useToday } from "../use-today";
 
 const loadDay = (date: string) => getJson(`/api/v1/day/${date}`, daySummarySchema);
 
@@ -25,10 +24,9 @@ function Stat({ value, unit, label }: { value: string; unit?: string; label: str
 
 /** Today: one request for the day summary. A failed request shows one alert; each card handles loading and empty. */
 export function TodayView() {
-  const date = useToday();
-  const { state, reload } = useRequest(date, loadDay);
   const profile = useProfile();
-  const { units } = profile;
+  const { today: date, units } = profile;
+  const { state, reload } = useRequest(date, loadDay);
   const weight = (kg: number | null) => {
     if (kg === null) return { value: "–" };
     const shown = displayWeight(kg, units);

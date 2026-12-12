@@ -103,6 +103,8 @@ describe("form error wording", () => {
     expect(nan.ok || nan.error.fieldErrors).toMatchObject({ weightKg: ["Enter a number."] });
     const low = parseWith(weightLogInput, { ...weight("2026-12-12", 10) });
     expect(low.ok || low.error.fieldErrors).toMatchObject({ weightKg: ["Must be at least 25."] });
+    const zero = parseWith(habitInput, habit({ target: 0 }));
+    expect(zero.ok || zero.error.fieldErrors).toMatchObject({ target: ["Must be more than 0."] });
     const blank = parseWith(habitInput, habit({ name: "", unit: "abcdefghijklmnopqrstuvwxyz" }));
     expect(blank.ok || blank.error.fieldErrors).toMatchObject({ name: ["Required."], unit: ["Use at most 20 characters."] });
   });

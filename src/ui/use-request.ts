@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Result } from "@/domain/result";
+import { fail, type Result } from "@/domain/result";
 import { fromResult, type RequestState } from "./request-state";
 
-/** Loads when `key` changes (null waits). `reload` re-runs the same request, e.g. from a Retry button. */
+/**
+ * Loads when `key` changes (null waits). `reload` re-runs the same request, e.g. from a Retry button
+ * or after a save. A response for an old key is dropped, so a slow earlier request never wins.
+ */
 export function useRequest<T>(key: string | null, load: (key: string) => Promise<Result<T>>) {
   const [state, setState] = useState<RequestState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -13,7 +16,9 @@ export function useRequest<T>(key: string | null, load: (key: string) => Promise
     if (key === null) return;
     let current = true;
     setState({ status: "loading" });
-    load(key).then((r) => current && setState(fromResult(r)));
+    load(key)
+      .catch(() => fail<T>("internal", "Something went wrong loading this."))
+      .then((r) => current && setState(fromResult(r)));
     return () => {
       current = false;
     };

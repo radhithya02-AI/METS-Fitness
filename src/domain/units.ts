@@ -12,3 +12,12 @@ export const inToCm = (inches: number): number => round(inches * CM_PER_IN, 1);
 export function displayWeight(kg: number, system: "metric" | "imperial"): { value: number; unit: "kg" | "lb" } {
   return system === "imperial" ? { value: round(kgToLb(kg), 1), unit: "lb" } : { value: round(kg, 1), unit: "kg" };
 }
+
+const M_PER_MI = 1609.344;
+
+/** Distance in metres from km or miles, at 1 m precision. */
+export const distanceToM = (value: number, system: "metric" | "imperial"): number => round(value * (system === "imperial" ? M_PER_MI : 1000), 0);
+/** Distance in km or miles for display. */
+export const mToDistance = (m: number, system: "metric" | "imperial"): number => round(m / (system === "imperial" ? M_PER_MI : 1000), 2);
+/** Body or lifted weight from the user's unit to kg. */
+export const weightToKg = (value: number, system: "metric" | "imperial"): number => (system === "imperial" ? lbToKg(value) : round(value, 2));

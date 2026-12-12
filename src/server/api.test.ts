@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createRepositories } from "@/data/repositories";
-import { ok } from "@/domain/result";
+import { fail, ok } from "@/domain/result";
 import { testDb } from "@/test/db";
 import { habit, meal, profile, target, USER, uuid7, weight, workout } from "@/test/fixtures";
 import { createApi, type Api } from "./api";
-import { devAuth } from "./auth";
 
 const NOW = new Date("2026-12-12T06:00:00Z"); // 11:30 in Kolkata
 const BASE = "http://test/api/v1";
@@ -110,16 +109,7 @@ describe("failure envelopes", () => {
     spy.mockRestore();
   });
   it("returns 401 when not signed in", async () => {
-    const anon = createApi({ repos: null, authenticate: devAuth({ NODE_ENV: "production" }), now: () => NOW });
+    const anon = createApi({ repos: null, authenticate: async () => fail("unauthorized", "Please sign in."), now: () => NOW });
     expect(await json(await anon.list(req("/meals"), "meals"))).toMatchObject({ status: 401, body: { error: { code: "unauthorized" } } });
-  });
-});
-
-describe("devAuth", () => {
-  const r = new Request(BASE);
-  it("uses DEV_USER_ID outside production", async () => {
-    expect(await devAuth({ NODE_ENV: "development", DEV_USER_ID: USER })(r)).toEqual({ ok: true, value: USER });
-    expect((await devAuth({ NODE_ENV: "development" })(r)).ok).toBe(false);
-    expect((await devAuth({ NODE_ENV: "production", DEV_USER_ID: USER })(r)).ok).toBe(false);
   });
 });

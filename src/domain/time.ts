@@ -42,11 +42,14 @@ export function dayOfWeek(localDate: string): number {
   return new Date(`${localDate}T00:00:00Z`).getUTCDay();
 }
 
+/** The earliest day a log can be dated, given today in the user's timezone. */
+export const earliestLogDate = (today: string): string => addDays(today, -MAX_BACKDATE_DAYS);
+
 /** Back-dating guard: no later than today and at most MAX_BACKDATE_DAYS back, in the user's timezone. */
 export function checkLogDate(localDate: string, timeZone: string, now: Date): Result<string> {
   const today = toLocalDate(now, timeZone);
   if (localDate > today) return fail("validation", "Entries can't be dated in the future.", { localDate: ["Pick today or an earlier day."] });
-  if (localDate < addDays(today, -MAX_BACKDATE_DAYS)) {
+  if (localDate < earliestLogDate(today)) {
     return fail("validation", `Entries can be back-dated up to ${MAX_BACKDATE_DAYS} days.`, { localDate: ["Too far in the past."] });
   }
   return ok(localDate);

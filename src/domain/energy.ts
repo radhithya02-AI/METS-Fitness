@@ -20,9 +20,17 @@ export function bmr(p: Pick<UserProfile, "sexForEnergyCalc" | "heightCm">, weigh
   return 10 * weightKg + 6.25 * p.heightCm - 5 * age + (p.sexForEnergyCalc === "male" ? 5 : -161);
 }
 
-function tdee(p: UserProfile, weightKg: number, today: string): number {
-  return bmr(p, weightKg, ageOn(p.birthDate, today)) * ACTIVITY_FACTORS[p.activityLevel];
+export type EnergyEstimate = { age: number; bmrKcal: number; tdeeKcal: number };
+
+/** Resting (BMR) and total daily (TDEE) energy, rounded to whole kcal for display. */
+export function energyEstimate(p: UserProfile, weightKg: number, today: string): EnergyEstimate {
+  const age = ageOn(p.birthDate, today);
+  const resting = bmr(p, weightKg, age);
+  return { age, bmrKcal: Math.round(resting), tdeeKcal: Math.round(resting * ACTIVITY_FACTORS[p.activityLevel]) };
 }
+
+const tdee = (p: UserProfile, weightKg: number, today: string): number =>
+  bmr(p, weightKg, ageOn(p.birthDate, today)) * ACTIVITY_FACTORS[p.activityLevel];
 
 /** Suggested targets: TDEE adjusted for the goal rate, protein by body weight, 25% fat, rest carbs. */
 export function suggestTargets(p: UserProfile, weightKg: number, today: string): Omit<NutritionTarget, "id"> {

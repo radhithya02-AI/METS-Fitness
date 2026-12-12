@@ -1,14 +1,51 @@
-import { z } from "zod";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import * as authTables from "@/data/auth-tables";
+import type { Database } from "@/data/repository";
 import { fail, ok, type Result } from "@/domain/result";
 
-/** Resolves the signed-in user. The production provider is chosen with hosting (see README). */
+/** Resolves the signed-in user's id from the request's session cookie. */
 export type Authenticate = (request: Request) => Promise<Result<string>>;
 
-/** Development only: every request acts as DEV_USER_ID. Always refuses in production. */
-export function devAuth(env: { NODE_ENV?: string; DEV_USER_ID?: string }): Authenticate {
-  return async () => {
-    if (env.NODE_ENV === "production") return fail("unauthorized", "Sign-in isn't set up yet.");
-    const id = z.uuid().safeParse(env.DEV_USER_ID);
-    return id.success ? ok(id.data) : fail("unauthorized", "Set DEV_USER_ID in .env to run locally.");
+export type AuthConfig = {
+  /** Signs session cookies. At least 32 random characters, kept out of git. */
+  secret: string;
+  /** Public origin of the app, e.g. http://localhost:3000. Requests from other origins are refused. */
+  baseURL: string;
+};
+
+const DAY_S = 86_400;
+const MINUTE_S = 60;
+
+/**
+ * Email and password sign-in with Better Auth. Users, sessions and password hashes live in our own
+ * Postgres; sessions are opaque tokens in an httpOnly, SameSite=Lax cookie.
+ */
+export function createAuth(db: Database, config: AuthConfig) {
+  return betterAuth({
+    ...config,
+    basePath: "/api/auth",
+    database: drizzleAdapter(db, { provider: "pg", schema: authTables }),
+    emailAndPassword: { enabled: true, minPasswordLength: 10, maxPasswordLength: 128, autoSignIn: true },
+    session: { expiresIn: 30 * DAY_S, updateAge: DAY_S },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: MINUTE_S,
+      max: 100,
+      customRules: { "/sign-in/email": { window: MINUTE_S, max: 5 }, "/sign-up/email": { window: MINUTE_S, max: 5 } },
+    },
+    // Explicit so tests run the same origin (CSRF) check as production; Better Auth skips it under test runners by default.
+    advanced: { database: { generateId: "uuid" }, disableOriginCheck: false },
+    telemetry: { enabled: false },
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+export function sessionAuth(auth: Auth): Authenticate {
+  return async (request) => {
+    const session = await auth.api.getSession({ headers: request.headers });
+    return session ? ok(session.user.id) : fail("unauthorized", "Please sign in.");
   };
 }

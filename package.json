@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run deps:check && npm run deadcode && npm run test"
   },
   "dependencies": {
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.1",
     "postgres": "^4.3.0",
@@ -29,12 +30,14 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.1",
     "drizzle-kit": "^0.31.11",
+    "jsdom": "^31.2.0",
     "knip": "^6.55.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",

@@ -33,19 +33,37 @@ export function fail<T = never>(
   return { ok: false, error: { code, message, retryable: RETRYABLE.has(code), ...(fieldErrors && { fieldErrors }) } };
 }
 
+/** Plain wording for the common issues people hit in forms; schema-specific messages pass through. */
+function message(issue: z.core.$ZodIssue): string {
+  switch (issue.code) {
+    case "invalid_type":
+      return issue.input === undefined || issue.input === "" ? "Required." : issue.expected === "number" ? "Enter a number." : issue.message;
+    case "too_small":
+      if (issue.origin === "number") return `Must be at least ${issue.minimum}.`;
+      if (issue.origin === "string") return issue.minimum === 1 ? "Required." : `Use at least ${issue.minimum} characters.`;
+      return issue.message;
+    case "too_big":
+      if (issue.origin === "number") return `Must be at most ${issue.maximum}.`;
+      if (issue.origin === "string") return `Use at most ${issue.maximum} characters.`;
+      return issue.message;
+    default:
+      return issue.message;
+  }
+}
+
 /** Turns Zod issues into `{ "items.0.kcal": ["..."] }` so forms can show errors next to fields. */
 function validationError<T = never>(error: z.ZodError): Result<T> {
   const fieldErrors: Record<string, string[]> = {};
   for (const issue of error.issues) {
     const key = issue.path.length ? issue.path.join(".") : "_root";
-    (fieldErrors[key] ??= []).push(issue.message);
+    (fieldErrors[key] ??= []).push(message(issue));
   }
   return fail("validation", "Some fields need attention.", fieldErrors);
 }
 
 /** Parses unknown input with a schema and returns a Result instead of throwing. */
 export function parseWith<S extends z.ZodType>(schema: S, input: unknown): Result<z.output<S>> {
-  const parsed = schema.safeParse(input);
+  const parsed = schema.safeParse(input, { reportInput: true });
   return parsed.success ? ok(parsed.data) : validationError(parsed.error);
 }
 

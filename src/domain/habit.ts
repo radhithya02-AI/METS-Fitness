@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { idSchema, text } from "./base";
 import { fail, ok, type Result } from "./result";
-import { dayOfWeek, instantSchema, localDateSchema } from "./time";
+import { addDays, dayOfWeek, instantSchema, localDateSchema } from "./time";
 
 const schedule = z.discriminatedUnion("type", [
   z.object({ type: z.literal("daily") }),
@@ -49,4 +49,16 @@ export function isDueOn(habit: Habit, localDate: string): boolean {
 
 export function isComplete(habit: Habit, value: number): boolean {
   return habit.kind === "check" ? value >= 1 : value >= (habit.target ?? Infinity);
+}
+
+export type HabitDay = { localDate: string; due: boolean; value: number; complete: boolean };
+
+/** The habit's last `days` days ending on `endDate`, oldest first, for a streak strip. */
+export function habitDays(habit: Habit, logs: readonly HabitLog[], endDate: string, days = 7): HabitDay[] {
+  const values = new Map(logs.filter((l) => l.habitId === habit.id).map((l) => [l.localDate, l.value]));
+  return Array.from({ length: days }, (_, i) => {
+    const localDate = addDays(endDate, i - days + 1);
+    const value = values.get(localDate) ?? 0;
+    return { localDate, due: isDueOn(habit, localDate), value, complete: isComplete(habit, value) };
+  });
 }

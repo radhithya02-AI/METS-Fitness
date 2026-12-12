@@ -1,18 +1,8 @@
 /** Test-only helpers: ids and valid sample entities. */
-import { randomBytes } from "node:crypto";
+import { newId } from "@/domain/ids";
 
-let counter = 0;
-
-/** UUID v7 with a monotonic timestamp so ids sort in creation order. */
-export function uuid7(): string {
-  const ms = BigInt(Date.now() + counter++);
-  const b = randomBytes(16);
-  for (let i = 0; i < 6; i++) b[i] = Number((ms >> BigInt(8 * (5 - i))) & 0xffn);
-  b[6] = (b[6]! & 0x0f) | 0x70;
-  b[8] = (b[8]! & 0x3f) | 0x80;
-  const h = b.toString("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
+/** UUID v7, the same generator the app uses. */
+export const uuid7 = newId;
 
 export const USER = "0190f0a0-0000-7000-8000-000000000001";
 export const OTHER_USER = "0190f0a0-0000-7000-8000-000000000002";

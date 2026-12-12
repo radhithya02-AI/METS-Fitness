@@ -27,7 +27,7 @@ export const logFields = {
 };
 
 /** Server-owned fields. Never accepted from a request body. */
-const serverFieldsSchema = z.object({
+export const serverFieldsSchema = z.object({
   userId: z.uuid(),
   version: z.number().int().min(1),
   createdAt: instantSchema,

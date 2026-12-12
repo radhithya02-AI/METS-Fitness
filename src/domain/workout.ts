@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fixed, idSchema, logFields, text } from "./base";
+import { fixed, idSchema, logFields, round, text } from "./base";
 import { instantSchema } from "./time";
 
 const EXERCISE_KINDS = ["strength", "cardio", "mobility"] as const;
@@ -69,4 +69,24 @@ export function sessionVolumeKg(w: WorkoutSession): number {
     for (const s of ex.sets) if (s.completed && !s.isWarmup) total += (s.reps ?? 0) * (s.weightKg ?? 0);
   }
   return total;
+}
+
+export type SessionTotals = { workingSets: number; volumeKg: number; cardioSec: number; distanceM: number };
+
+/** Per-session totals for lists: working sets, strength volume, and cardio time and distance. */
+export function sessionTotals(w: WorkoutSession): SessionTotals {
+  let workingSets = 0;
+  let cardioSec = 0;
+  let distanceM = 0;
+  for (const ex of w.exercises) {
+    for (const s of ex.sets) {
+      if (!s.completed || s.isWarmup) continue;
+      workingSets++;
+      if (ex.exerciseKind === "cardio") {
+        cardioSec += s.durationSec ?? 0;
+        distanceM += s.distanceM ?? 0;
+      }
+    }
+  }
+  return { workingSets, volumeKg: round(sessionVolumeKg(w), 1), cardioSec, distanceM: round(distanceM, 1) };
 }

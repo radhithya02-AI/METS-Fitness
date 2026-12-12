@@ -1,0 +1,26 @@
+import type { z } from "zod";
+import { habitInput, habitLogInput } from "./habit";
+import { mealEntryInput } from "./meal";
+import { nutritionTargetInput, userProfileInput } from "./profile";
+import { weightLogInput } from "./weight";
+import { exerciseInput, workoutSessionInput } from "./workout";
+
+/**
+ * The one registry of stored entities. `dated` entities are logs: they carry a localDate that
+ * the back-dating guard checks and that list queries filter on.
+ */
+export const ENTITIES = {
+  profile: { schema: userProfileInput, dated: false },
+  targets: { schema: nutritionTargetInput, dated: false },
+  exercises: { schema: exerciseInput, dated: false },
+  habits: { schema: habitInput, dated: false },
+  workouts: { schema: workoutSessionInput, dated: true },
+  meals: { schema: mealEntryInput, dated: true },
+  weights: { schema: weightLogInput, dated: true },
+  habitLogs: { schema: habitLogInput, dated: true },
+} as const satisfies Record<string, { schema: z.ZodType<{ id: string }>; dated: boolean }>;
+
+export type EntityName = keyof typeof ENTITIES;
+export type EntityValue<E extends EntityName> = z.output<(typeof ENTITIES)[E]["schema"]>;
+
+export const isEntityName = (name: string): name is EntityName => Object.hasOwn(ENTITIES, name);

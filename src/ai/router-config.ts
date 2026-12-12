@@ -26,6 +26,9 @@ export const routerConfigSchema = z.object({
 export type RouterConfig = z.infer<typeof routerConfigSchema>;
 
 /**
+ * OpenAI strict schemas need every field required: before routing workout_parse (optional set
+ * fields) to OpenAI, make those fields nullable in its contract.
+ *
  * Which model serves each task. Changing a model is an edit here plus an eval run, never a code
  * change. Research behind each choice: docs/ai-routing.md (Dec 2026).
  */

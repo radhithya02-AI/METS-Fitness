@@ -9,13 +9,13 @@ const config: RouterConfig = {
   food_parse: { ...routerConfig.food_parse, timeoutMs: 500 },
 };
 
-const eggs = { items: [{ name: "egg", quantity: 2, unit: "piece", grams: 100, confidence: 0.9 }] };
+const eggs = { items: [{ name: "egg", fdcQuery: "egg whole raw", quantity: 2, unit: "piece", grams: 100, confidence: 0.9 }] };
 
 describe("runTask", () => {
   it("returns the primary model's validated output", async () => {
     const openai = adapter(async (req) => {
       expect(req.model).toBe("gpt-5-mini");
-      expect(req.outputSchema).toHaveProperty("properties.items");
+      expect(req.output.safeParse(eggs).success).toBe(true);
       return eggs;
     });
     const r = await runTask("food_parse", { text: "2 eggs" }, { adapters: { openai }, config });
@@ -72,6 +72,11 @@ describe("groundingProblems", () => {
   ];
   it("accepts numbers from facts at the precision used, and small counts", () => {
     expect(groundingProblems({ message: "Trend 81.8 kg (82 rounded), protein 142 g. Try 2 tweaks.", citedFactIds: ["w", "p"] }, facts)).toEqual([]);
+  });
+  it("reads thousands separators and signs, and allows only counts up to 3 without a fact", () => {
+    const kcal = [{ id: "k", label: "Average calories, last 7 days", value: 2310, unit: "kcal" }, { id: "d", label: "Weight trend lost", value: 0.4, unit: "kg" }];
+    expect(groundingProblems({ message: "Over the last 7 days you averaged 2,310 kcal and the trend fell 0.4 kg. Try 3 swaps.", citedFactIds: ["k", "d"] }, kcal)).toEqual([]);
+    expect(groundingProblems({ message: "Aim for 8 hours of sleep and 0.5 kg a week.", citedFactIds: ["k"] }, kcal)).toEqual(["number 8 is not in the facts", "number 0.5 is not in the facts"]);
   });
   it("flags invented numbers and unknown ids", () => {
     expect(groundingProblems({ message: "Eat 180 g protein.", citedFactIds: ["x"] }, facts)).toEqual(["cites unknown fact x", "number 180 is not in the facts"]);

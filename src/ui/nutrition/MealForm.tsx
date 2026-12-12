@@ -3,11 +3,14 @@
 import { useState } from "react";
 import type { Stored } from "@/domain/entities";
 import type { Warning } from "@/domain/result";
+import { FOOD_UNITS } from "@/domain/meal";
 import { earliestLogDate } from "@/domain/time";
-import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
+import { Button, Card, Field, FormMessages, inputClass, FormActions } from "../components/form";
 import { useSave } from "../use-save";
 import { macroKcalOf } from "../forms";
-import { draftToMeal, emptyItem, FOOD_UNITS, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
+import { assist } from "../api-client";
+import { AssistBox } from "../components/AssistBox";
+import { draftToMeal, emptyItem, withAssistItems, editItem, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
 
 type Props = {
   draft: MealDraft;
@@ -27,7 +30,7 @@ const MACROS = [
 export function MealForm({ draft: initial, version, today, onSaved, onCancel }: Props) {
   const [d, setD] = useState(initial);
   const { save, saving, error, fieldError } = useSave("meals");
-  const setItem = (i: number, patch: Partial<ItemDraft>) => setD({ ...d, items: d.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
+  const setItem = (i: number, patch: Partial<ItemDraft>) => setD({ ...d, items: d.items.map((it, j) => (j === i ? editItem(it, patch) : it)) });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,6 +64,19 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
             {(p) => <input {...p} type="time" className={inputClass} value={d.time} onChange={(e) => setD({ ...d, time: e.target.value })} />}
           </Field>
         </div>
+
+        <AssistBox
+          id={id("assist")}
+          label="Describe what you ate"
+          placeholder="e.g. 2 fried eggs, a slice of toast and a banana"
+          run={assist.food}
+          onResult={(r) => setD((prev) => withAssistItems(prev, r.items))}
+          note={(r) => {
+            const missing = r.items.filter((i) => !i.nutrients).map((i) => i.name);
+            if (missing.length) return `No food database match for ${missing.join(", ")}. Enter those nutrients yourself.`;
+            return r.needsConfirmation ? "Some amounts are rough estimates. Check the weights before saving." : "Nutrients come from USDA FoodData Central. Check the amounts before saving.";
+          }}
+        />
 
         <fieldset className="space-y-3">
           <legend className="mb-2 text-sm font-medium">Foods</legend>
@@ -104,6 +120,7 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
                     {(p) => <input {...p} aria-invalid={p.invalid} inputMode="numeric" className={inputClass} value={item.kcal} placeholder={implied === undefined ? "" : String(implied)} onChange={(e) => setItem(i, { kcal: e.target.value })} />}
                   </Field>
                 </div>
+                {item.matchedName && <p className="mt-2 text-xs text-muted">USDA match: {item.matchedName}. Nutrients follow the weight.</p>}
                 {d.items.length > 1 && (
                   <Button variant="ghost" className="mt-2" onClick={() => setD({ ...d, items: d.items.filter((_, j) => j !== i) })}>
                     Remove food
@@ -122,14 +139,14 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
         </Field>
 
         <FormMessages error={error} />
-        <div className="flex flex-wrap gap-2">
+        <FormActions>
           <Button type="submit" variant="primary" disabled={saving}>
             {saving ? "Saving…" : "Save meal"}
           </Button>
           <Button variant="ghost" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Card>
   );

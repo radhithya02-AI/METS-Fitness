@@ -7,6 +7,7 @@ import { fmt } from "../forms";
 import { AsyncCard, ErrorState, PageHeader } from "../components/states";
 import { useRequest } from "../use-request";
 import { useProfile } from "../use-profile";
+import { CoachCard } from "./CoachCard";
 
 const loadDay = (date: string) => getJson(`/api/v1/day/${date}`, daySummarySchema);
 
@@ -80,6 +81,7 @@ export function TodayView() {
               </ul>
             )}
           </AsyncCard>
+          {date && <CoachCard key={date} date={date} />}
         </div>
       )}
     </>

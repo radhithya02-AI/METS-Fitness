@@ -7,6 +7,7 @@ const ERROR_CODES = [
   "unauthorized",
   "network",
   "ai_unavailable",
+  "rate_limited",
   "internal",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -21,7 +22,7 @@ export type AppError = z.infer<typeof appErrorSchema>;
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: AppError };
 
-const RETRYABLE: ReadonlySet<ErrorCode> = new Set(["network", "ai_unavailable"]);
+const RETRYABLE: ReadonlySet<ErrorCode> = new Set(["network", "ai_unavailable", "rate_limited"]);
 
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 

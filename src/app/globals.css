@@ -33,3 +33,22 @@ body {
 :focus-visible {
   @apply outline-2 outline-offset-2 outline-accent;
 }
+
+/* Height of the phone tab bar; sticky form actions sit on top of it. */
+:root {
+  --tabbar: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+}
+
+@media (width < 40rem) {
+  /* Focused fields and scrolled-to elements stop above the tab bar and a form's sticky Save row. */
+  html {
+    scroll-padding-bottom: calc(var(--tabbar) + 5rem);
+  }
+  /* While typing, the on-screen keyboard leaves little room: hide the tab bar so it can't cover the field. */
+  :root:has(main :is(input:not([type="checkbox"]), textarea):focus) {
+    --tabbar: 0px;
+  }
+  :root:has(main :is(input:not([type="checkbox"]), textarea):focus) [data-tabbar] {
+    display: none;
+  }
+}

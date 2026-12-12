@@ -7,6 +7,7 @@ const STATUS: Record<ErrorCode, number> = {
   conflict: 409,
   network: 502,
   ai_unavailable: 503,
+  rate_limited: 429,
   internal: 500,
 };
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fixed, idSchema, logFields, round, text } from "./base";
 import { instantSchema } from "./time";
 
-const EXERCISE_KINDS = ["strength", "cardio", "mobility"] as const;
+export const EXERCISE_KINDS = ["strength", "cardio", "mobility"] as const;
 
 export const exerciseInput = z.object({
   id: idSchema,

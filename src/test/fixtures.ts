@@ -1,5 +1,6 @@
 /** Test-only helpers: ids and valid sample entities. */
 import { newId } from "@/domain/ids";
+import { exerciseInput } from "@/domain/workout";
 
 /** UUID v7, the same generator the app uses. */
 export const uuid7 = newId;
@@ -73,3 +74,7 @@ export const habit = (over: Record<string, unknown> = {}) => ({
   schedule: { type: "daily" },
   ...over,
 });
+
+/** Stored exercises from [name, kind] pairs, as the assistant sees the user's catalog. */
+export const catalogFor = (entries: [string, "strength" | "cardio" | "mobility"][]) =>
+  entries.map(([name, kind]) => ({ ...exerciseInput.parse({ id: uuid7(), name, kind }), userId: USER, version: 1, createdAt: "", updatedAt: "", deletedAt: null }));

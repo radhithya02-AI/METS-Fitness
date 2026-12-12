@@ -3,6 +3,8 @@ import type { Repositories } from "@/data/repositories";
 import type { Repository } from "@/data/repository";
 import { idSchema } from "@/domain/base";
 import { ENTITIES, isEntityName, type EntityName } from "@/domain/entities";
+import { routerConfig } from "@/ai/router-config";
+import { assistTextInput, coachInput } from "@/domain/assist";
 import { fail, ok, parseWith, type Result } from "@/domain/result";
 import { daySummary } from "@/domain/summary";
 import { addDays, localDateSchema } from "@/domain/time";
@@ -10,8 +12,13 @@ import { TREND_WINDOW_DAYS } from "@/domain/weight";
 import type { Authenticate } from "./auth";
 import { readJson, respond } from "./http";
 import { checkRules } from "./rules";
+import { assistCoach, assistFood, assistWorkout, type AssistDeps } from "./assist";
 
-export type ApiDeps = { repos: Repositories | null; authenticate: Authenticate; now: () => Date };
+export type ApiDeps = { repos: Repositories | null; authenticate: Authenticate; now: () => Date; assist?: AssistDeps };
+
+/** Assistant calls cost money per request, so each user gets a budget per rolling hour. */
+const ASSIST_PER_HOUR = 60;
+const HOUR_MS = 3_600_000;
 
 const listQuery = z.object({ from: localDateSchema.optional(), to: localDateSchema.optional() });
 const updateBody = z.object({ version: z.number().int().min(1), data: z.unknown() });
@@ -23,6 +30,7 @@ type AnyRepo = Repository<{ id: string }>;
 
 /** HTTP handlers for every entity plus the day summary. Route files only forward to these. */
 export function createApi(deps: ApiDeps) {
+  const assist: AssistDeps = deps.assist ?? { adapters: {}, config: routerConfig, foods: null };
   async function session(request: Request): Promise<Result<Session>> {
     const user = await deps.authenticate(request);
     if (!user.ok) return user;
@@ -51,6 +59,28 @@ export function createApi(deps: ApiDeps) {
     const warnings = await checkRules(entity, value.value as never, ENTITIES[entity].dated, { ...s, now: deps.now() });
     return warnings.ok ? ok({ value: value.value, warnings: warnings.value }) : warnings;
   }
+
+  // Per process. Swap for a shared store if the app runs on more than one instance.
+  const assistCalls = new Map<string, number[]>();
+  function withinBudget(userId: string): boolean {
+    const now = deps.now().getTime();
+    // Drop users with no calls in the window now and then, so the map doesn't grow forever.
+    if (assistCalls.size > 1000) for (const [id, ts] of assistCalls) if (ts.at(-1)! <= now - HOUR_MS) assistCalls.delete(id);
+    const recent = (assistCalls.get(userId) ?? []).filter((t) => t > now - HOUR_MS);
+    if (recent.length >= ASSIST_PER_HOUR) return false;
+    recent.push(now);
+    assistCalls.set(userId, recent);
+    return true;
+  }
+
+  /** Validates the body, applies the hourly budget, then runs one assistant task. */
+  const assisted = <S extends z.ZodType, T>(request: Request, schema: S, run: (s: Session, body: z.output<S>) => Promise<Result<T>>) =>
+    guarded(request, async (s) => {
+      const body = parseWith(schema, await readJson(request));
+      if (!body.ok) return respond(body);
+      if (!withinBudget(s.userId)) return respond(fail("rate_limited", "You've used the assistant a lot this hour. Try again later, or enter it manually."));
+      return respond(await run(s, body.value));
+    });
 
   const notFoundId = () => respond(fail("not_found", "That entry doesn't exist or was deleted."));
 
@@ -105,6 +135,20 @@ export function createApi(deps: ApiDeps) {
         ]);
         return respond(ok(daySummary({ localDate: d.value, targets, meals, workouts, weights, habits, habitLogs })));
       }),
+
+    /** POST /api/v1/assist/{food|workout|coach}. */
+    assist: (request: Request, task: string) => {
+      switch (task) {
+        case "food":
+          return assisted(request, assistTextInput, (_s, b) => assistFood(b.text, assist));
+        case "workout":
+          return assisted(request, assistTextInput, async (s, b) => assistWorkout(b.text, await s.repos.exercises.list(s.userId), assist));
+        case "coach":
+          return assisted(request, coachInput, (s, b) => assistCoach(s, b.localDate, b.question, assist));
+        default:
+          return Promise.resolve(respond(fail("not_found", `Unknown assistant task "${task}".`)));
+      }
+    },
   };
 }
 

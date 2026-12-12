@@ -77,6 +77,18 @@ export function FormMessages({ error, warnings = [] }: { error?: AppError | null
   );
 }
 
+/**
+ * Save and Cancel for long forms. On phones the row sticks just above the bottom tab bar, so Save is
+ * always reachable and never hidden behind the bar; from 640px it sits inline at the end of the form.
+ */
+export function FormActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-[var(--tabbar)] z-[5] -mx-4 -mb-4 flex flex-wrap gap-2 rounded-b-2xl border-t border-line bg-surface px-4 py-3 sm:static sm:m-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+      {children}
+    </div>
+  );
+}
+
 export function Card({ title, actions, children, className = "" }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`@container rounded-2xl border border-line bg-surface p-4 sm:p-5 ${className}`}>

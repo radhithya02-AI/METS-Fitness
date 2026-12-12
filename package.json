@@ -12,6 +12,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
+    "eval": "EVAL_LIVE=1 vitest run src/server/evals/live.test.ts --coverage.enabled=false",
     "deps:check": "depcruise src --config .dependency-cruiser.cjs",
     "deadcode": "knip",
     "db:generate": "drizzle-kit generate",
@@ -19,9 +20,12 @@
     "check": "npm run typecheck && npm run deps:check && npm run deadcode && npm run test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.9.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.1",
+    "openai": "^7.74.0",
     "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

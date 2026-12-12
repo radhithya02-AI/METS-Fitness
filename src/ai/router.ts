@@ -1,15 +1,14 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { fail, ok, parseWith, type Result } from "@/domain/result";
 import { TASKS, type TaskInput, type TaskName, type TaskOutput } from "./contracts";
-import { groundingProblems } from "./grounding";
 import type { Provider, RouterConfig } from "./router-config";
 
 type GenerateRequest = {
   model: string;
   instructions: string;
   input: unknown;
-  /** JSON Schema the provider must constrain its output to. */
-  outputSchema: Record<string, unknown>;
+  /** Schema the provider constrains its output to; each adapter converts it to its own format. */
+  output: z.ZodType;
   signal: AbortSignal;
 };
 
@@ -42,7 +41,7 @@ async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<
 
 /**
  * Runs a task on its primary model, then its fallback. A model's answer is used only if it
- * arrives in time, matches the output schema and, for coaching, passes the grounding check.
+ * arrives in time, matches the output schema and passes the task's own check (coaching: grounding).
  */
 export async function runTask<K extends TaskName>(
   task: K,
@@ -54,22 +53,30 @@ export async function runTask<K extends TaskName>(
   if (!input.ok) return input;
 
   const config = deps.config[task];
-  const outputSchema = z.toJSONSchema(contract.output) as Record<string, unknown>;
-
   for (const route of [config.primary, config.fallback]) {
     const adapter = route && deps.adapters[route.provider];
     if (!route || !adapter) continue;
+    // Only the reason is logged, never the user's text.
+    const skip = (reason: string) => console.warn(`[ai] ${task} on ${route.model} not used: ${reason}`);
     try {
       const raw = await withTimeout(config.timeoutMs, (signal) =>
-        adapter.generate({ model: route.model, instructions: contract.instructions, input: input.value, outputSchema, signal }));
+        adapter.generate({ model: route.model, instructions: contract.instructions, input: input.value, output: contract.output, signal }));
       const parsed = contract.output.safeParse(raw);
-      if (!parsed.success) continue;
+      if (!parsed.success) {
+        skip("output failed validation");
+        continue;
+      }
       const output = parsed.data as TaskOutput<K>;
-      if (task === "coaching" && groundingProblems(output as TaskOutput<"coaching">, (input.value as TaskInput<"coaching">).facts).length) continue;
+      const check = "check" in contract ? (contract.check as (o: TaskOutput<K>, i: unknown) => string[]) : undefined;
+      const problems = check?.(output, input.value) ?? [];
+      if (problems.length) {
+        skip(problems.join("; "));
+        continue;
+      }
       const confidence = (contract.confidence as (o: TaskOutput<K>) => number)(output);
       return ok({ output, model: route.model, needsConfirmation: confidence < config.minConfidence });
-    } catch {
-      // Timeout or provider error: try the next route.
+    } catch (error) {
+      skip(error instanceof Error ? error.message : "provider error");
     }
   }
   return fail("ai_unavailable", "The assistant couldn't handle that right now. You can enter it manually.");

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { unitLabels } from "@/domain/units";
 import { authClient } from "../auth/auth-client";
 import type { Stored } from "@/domain/entities";
-import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
+import { Button, Card, Field, FormMessages, inputClass, FormActions } from "../components/form";
 import { useSave } from "../use-save";
 import { ACTIVITY_LABELS, draftToProfile, switchUnits, type ProfileDraft } from "./profile-draft";
 
@@ -99,7 +99,7 @@ export function ProfileForm({ draft: initial, version, onSaved, onCancel }: Prop
           )}
         </div>
         <FormMessages error={error} />
-        <div className="flex flex-wrap gap-2">
+        <FormActions>
           <Button type="submit" variant="primary" disabled={saving}>
             {saving ? "Saving…" : "Save profile"}
           </Button>
@@ -108,7 +108,7 @@ export function ProfileForm({ draft: initial, version, onSaved, onCancel }: Prop
               Cancel
             </Button>
           )}
-        </div>
+        </FormActions>
       </form>
     </Card>
   );

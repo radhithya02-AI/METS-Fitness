@@ -6,10 +6,10 @@ import { weightLogInput } from "@/domain/weight";
 import { workoutSessionInput } from "@/domain/workout";
 import { profile, uuid7 } from "@/test/fixtures";
 import { fmt, macroKcalOf, num, str, timeOf, toInstant } from "./forms";
-import { draftToMeal, emptyItem, mealToDraft, mealTypeAt, newMealDraft } from "./nutrition/meal-draft";
+import { draftToMeal, emptyItem, mealToDraft, mealTypeAt, newMealDraft, editItem, withAssistItems } from "./nutrition/meal-draft";
 import { switchUnits, draftToProfile, draftToTarget, EMPTY_TARGET, newProfileDraft, profileToDraft, targetToDraft } from "./profile/profile-draft";
 import { draftToHabit, draftToWeight, newHabitDraft, newWeightDraft, weightToDraft } from "./progress/progress-draft";
-import { draftToWorkout, emptySet, newWorkoutDraft, nextSet, workoutToDraft } from "./training/workout-draft";
+import { draftToWorkout, emptySet, newWorkoutDraft, nextSet, withAssistExercises, workoutToDraft } from "./training/workout-draft";
 
 describe("form helpers", () => {
   it("parses and shows numbers", () => {
@@ -135,5 +135,47 @@ describe("profile and target drafts", () => {
     const same = { id: uuid7() };
     expect(nutritionTargetInput.parse(draftToTarget(d, "manual", "2026-12-12", same))).toMatchObject({ id: same.id, effectiveFrom: "2026-12-12", mode: "manual" });
     expect((draftToTarget(d, "computed", "2026-12-12") as { id: string }).id).not.toBe(same.id);
+  });
+});
+
+describe("assistant results in drafts", () => {
+  it("adds foods as editable rows: database nutrients filled, unmatched ones left blank, marked ai_parsed", () => {
+    const d = newMealDraft("2026-12-12", "08:00");
+    const filled = withAssistItems(d, [
+      { name: "Egg", quantity: 2, unit: "piece", grams: 92, confidence: 0.9, nutrients: { kcal: 180, proteinG: 12.5, carbsG: 0.7, fatG: 13.6 }, foodRefId: "fdc:2", matchedName: "Egg, fried" },
+      { name: "Sauce", quantity: 1, unit: "serving", grams: 15, confidence: 0.3, nutrients: null },
+    ]);
+    expect(filled.items).toHaveLength(2); // the untouched blank row is replaced
+    expect(filled.items[0]).toMatchObject({ kcal: "180", proteinG: "12.5", foodRefId: "fdc:2", matchedName: "Egg, fried" });
+    expect(filled.items[1]).toMatchObject({ name: "Sauce", grams: "15", kcal: "", proteinG: "" });
+    const saved = mealEntryInput.parse(draftToMeal({ ...filled, items: [filled.items[0]!] }));
+    expect(saved).toMatchObject({ source: "ai_parsed", items: [{ foodRefId: "fdc:2", kcal: 180 }] });
+    expect(mealToDraft(saved)).toMatchObject({ source: "ai_parsed", items: [{ foodRefId: "fdc:2" }] });
+  });
+
+  it("rescales a matched food when its weight changes, and drops the match when the food or nutrients are edited by hand", () => {
+    const per100g = { kcal: 196, proteinG: 13.6, carbsG: 0.8, fatG: 14.8 };
+    const [egg] = withAssistItems(newMealDraft("2026-12-12", "08:00"), [
+      { name: "Egg", quantity: 2, unit: "piece", grams: 92, confidence: 0.9, nutrients: { kcal: 180, proteinG: 12.5, carbsG: 0.7, fatG: 13.6 }, foodRefId: "fdc:2", matchedName: "Egg, fried", per100g },
+    ]).items as [ReturnType<typeof emptyItem>];
+    expect(editItem(egg, { grams: "184" })).toMatchObject({ grams: "184", kcal: "361", proteinG: "25", fatG: "27.2", foodRefId: "fdc:2" });
+    expect(editItem(egg, { grams: "" })).toMatchObject({ grams: "", kcal: "180" });
+    expect(editItem(egg, { quantity: "3" })).toMatchObject({ quantity: "3", foodRefId: "fdc:2" });
+    const renamed = editItem(egg, { name: "Duck egg" });
+    expect(renamed).not.toHaveProperty("foodRefId");
+    expect(renamed).not.toHaveProperty("per100g");
+    expect(editItem(egg, { kcal: "200" })).not.toHaveProperty("matchedName");
+    expect(editItem(emptyItem(), { grams: "50" })).toMatchObject({ grams: "50", kcal: "" });
+  });
+
+  it("appends exercises after existing ones, converting sets to the user's units", () => {
+    const ex = uuid7();
+    const d = { ...newWorkoutDraft("2026-12-12", "18:00"), exercises: [{ exerciseId: ex, exerciseKind: "strength" as const, sets: [{ ...emptySet(), reps: "8" }] }] };
+    const filled = withAssistExercises(d, [{ exerciseId: ex, exerciseKind: "cardio", sets: [{ durationSec: 1200, distanceM: 3219 }] }, { exerciseId: ex, exerciseKind: "strength", sets: [{ reps: 5, weightKg: 102.06 }] }], "imperial");
+    expect(filled.source).toBe("ai_parsed");
+    expect(filled.exercises).toHaveLength(3);
+    expect(filled.exercises[1]!.sets[0]).toMatchObject({ minutes: "20", distance: "2" });
+    expect(filled.exercises[2]!.sets[0]).toMatchObject({ reps: "5", weight: "225" });
+    expect(workoutSessionInput.parse(draftToWorkout(filled, "imperial")).source).toBe("ai_parsed");
   });
 });

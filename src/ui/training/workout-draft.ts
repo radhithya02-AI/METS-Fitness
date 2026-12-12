@@ -1,3 +1,4 @@
+import type { WorkoutAssist } from "@/domain/assist";
 import { newId } from "@/domain/ids";
 import { distanceToM, weightForInput, mToDistance, weightToKg, type UnitSystem } from "@/domain/units";
 import type { WorkoutSession } from "@/domain/workout";
@@ -28,6 +29,7 @@ export type WorkoutDraft = {
   status: WorkoutSession["status"];
   notes: string;
   exercises: ExerciseDraft[];
+  source?: WorkoutSession["source"];
 };
 
 export const emptySet = (): SetDraft => ({ reps: "", weight: "", rpe: "", minutes: "", distance: "", isWarmup: false, completed: true });
@@ -49,6 +51,26 @@ export const newWorkoutDraft = (localDate: string, time: string): WorkoutDraft =
   exercises: [],
 });
 
+type SetValues = { reps?: number; weightKg?: number; rpe?: number; durationSec?: number; distanceM?: number };
+
+function setToDraft(s: SetValues, units: UnitSystem): SetDraft {
+  return {
+    reps: str(s.reps),
+    weight: s.weightKg === undefined ? "" : str(weightForInput(s.weightKg, units)),
+    rpe: str(s.rpe),
+    minutes: s.durationSec === undefined ? "" : str(Math.round((s.durationSec / 60) * 10) / 10),
+    distance: s.distanceM === undefined ? "" : str(mToDistance(s.distanceM, units)),
+    isWarmup: false,
+    completed: true,
+  };
+}
+
+/** Adds assistant results to the form as editable exercises, after any already there. */
+export function withAssistExercises(d: WorkoutDraft, exercises: WorkoutAssist["exercises"], units: UnitSystem): WorkoutDraft {
+  const added = exercises.map((e): ExerciseDraft => ({ exerciseId: e.exerciseId, exerciseKind: e.exerciseKind, sets: e.sets.map((s) => setToDraft(s, units)) }));
+  return { ...d, source: "ai_parsed", exercises: [...d.exercises, ...added] };
+}
+
 export function workoutToDraft(w: WorkoutSession, units: UnitSystem): WorkoutDraft {
   const minutes = w.endedAt ? Math.round((Date.parse(w.endedAt) - Date.parse(w.occurredAt)) / 60_000) : undefined;
   return {
@@ -59,18 +81,11 @@ export function workoutToDraft(w: WorkoutSession, units: UnitSystem): WorkoutDra
     title: w.title ?? "",
     status: w.status,
     notes: w.notes ?? "",
+    source: w.source,
     exercises: w.exercises.map((e) => ({
       exerciseId: e.exerciseId,
       exerciseKind: e.exerciseKind,
-      sets: e.sets.map((s) => ({
-        reps: str(s.reps),
-        weight: s.weightKg === undefined ? "" : str(weightForInput(s.weightKg, units)),
-        rpe: str(s.rpe),
-        minutes: s.durationSec === undefined ? "" : str(Math.round((s.durationSec / 60) * 10) / 10),
-        distance: s.distanceM === undefined ? "" : str(mToDistance(s.distanceM, units)),
-        isWarmup: s.isWarmup,
-        completed: s.completed,
-      })),
+      sets: e.sets.map((s) => ({ ...setToDraft(s, units), isWarmup: s.isWarmup, completed: s.completed })),
     })),
   };
 }
@@ -101,6 +116,7 @@ export function draftToWorkout(d: WorkoutDraft, units: UnitSystem): unknown {
     ...(d.title.trim() && { title: d.title.trim() }),
     status: d.status,
     ...(d.notes.trim() && { notes: d.notes.trim() }),
+    ...(d.source && { source: d.source }),
     exercises: d.exercises.map((e) => ({ exerciseId: e.exerciseId, exerciseKind: e.exerciseKind, sets: e.sets.map((s) => setToValue(s, e.exerciseKind, units)) })),
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { weight } from "@/test/fixtures";
 import { weightLogInput } from "@/domain/weight";
-import { entityClient } from "./api-client";
+import { assist, entityClient } from "./api-client";
 import { authClient, safeNext } from "./auth/auth-client";
 
 const server = { userId: "0190f0a0-0000-7000-8000-000000000001", version: 1, createdAt: "2026-12-12T00:00:00Z", updatedAt: "2026-12-12T00:00:00Z", deletedAt: null };
@@ -85,5 +85,21 @@ describe("safeNext", () => {
     expect(safeNext("/nutrition?x=1", origin)).toBe("/nutrition?x=1");
     expect(safeNext(null, origin)).toBe("/");
     for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com/x", "\\\\evil.com"]) expect(safeNext(bad, origin)).toBe("/");
+  });
+});
+
+describe("assist client", () => {
+  it("posts to the assistant endpoints and validates replies", async () => {
+    const f = reply(200, { data: { message: "Nice.", facts: [], model: "claude-sonnet-5-5" } });
+    vi.stubGlobal("fetch", f);
+    expect(await assist.coach("2026-12-12", "protein?")).toMatchObject({ ok: true, value: { message: "Nice." } });
+    expect(f.mock.calls[0]).toEqual(["/api/v1/assist/coach", expect.objectContaining({ method: "POST", body: JSON.stringify({ localDate: "2026-12-12", question: "protein?" }) })]);
+    await assist.coach("2026-12-12");
+    expect(f.mock.calls[1]![1]!.body).toBe(JSON.stringify({ localDate: "2026-12-12" }));
+    vi.stubGlobal("fetch", reply(503, { error: { code: "ai_unavailable", message: "Busy", retryable: true } }));
+    expect(await assist.food("eggs")).toMatchObject({ ok: false, error: { code: "ai_unavailable" } });
+    vi.stubGlobal("fetch", reply(200, { data: { exercises: "nope" } }));
+    expect(await assist.workout("bench")).toMatchObject({ ok: false, error: { code: "internal" } });
+    vi.unstubAllGlobals();
   });
 });

@@ -1,22 +1,34 @@
-import type { MealEntry } from "@/domain/meal";
+import { nutrientsForGrams, type FoodAssist, type Nutrients } from "@/domain/assist";
+import type { FoodItem, MealEntry } from "@/domain/meal";
 import { newId } from "@/domain/ids";
 import { macroKcalOf, num, str, timeOf, toInstant } from "../forms";
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
-export const FOOD_UNITS = ["g", "ml", "serving", "piece"] as const;
 
 export type ItemDraft = {
   name: string;
   quantity: string;
-  unit: (typeof FOOD_UNITS)[number];
+  unit: MealEntry["items"][number]["unit"];
   grams: string;
   kcal: string;
   proteinG: string;
   carbsG: string;
   fatG: string;
+  /** Set when nutrients came from the food database, with the database's name for the food. */
+  foodRefId?: string;
+  matchedName?: string;
+  per100g?: Nutrients;
 };
 
-export type MealDraft = { id: string; localDate: string; time: string; mealType: MealEntry["mealType"]; note: string; items: ItemDraft[] };
+export type MealDraft = {
+  id: string;
+  localDate: string;
+  time: string;
+  mealType: MealEntry["mealType"];
+  note: string;
+  items: ItemDraft[];
+  source?: MealEntry["source"];
+};
 
 export const emptyItem = (): ItemDraft => ({ name: "", quantity: "", unit: "g", grams: "", kcal: "", proteinG: "", carbsG: "", fatG: "" });
 
@@ -44,17 +56,54 @@ export const mealToDraft = (m: MealEntry): MealDraft => ({
   time: timeOf(m.occurredAt),
   mealType: m.mealType,
   note: m.note ?? "",
-  items: m.items.map((i) => ({
+  source: m.source,
+  items: m.items.map((i) => itemToDraft(i, i)),
+});
+
+function itemToDraft(i: Pick<FoodItem, "name" | "quantity" | "unit" | "grams" | "foodRefId">, n: Partial<Nutrients> = {}, match: Pick<ItemDraft, "matchedName" | "per100g"> = {}): ItemDraft {
+  return {
     name: i.name,
     quantity: str(i.quantity),
     unit: i.unit,
     grams: str(i.grams),
-    kcal: str(i.kcal),
-    proteinG: str(i.proteinG),
-    carbsG: str(i.carbsG),
-    fatG: str(i.fatG),
-  })),
-});
+    kcal: str(n.kcal),
+    proteinG: str(n.proteinG),
+    carbsG: str(n.carbsG),
+    fatG: str(n.fatG),
+    ...(i.foodRefId && { foodRefId: i.foodRefId, ...match }),
+  };
+}
+
+const NUTRIENT_FIELDS = ["kcal", "proteinG", "carbsG", "fatG"] as const;
+
+/**
+ * Applies a form edit. For a food matched in the database, a new weight rescales its nutrients;
+ * changing what the food is, or typing nutrients by hand, drops the database link.
+ */
+export function editItem(item: ItemDraft, patch: Partial<ItemDraft>): ItemDraft {
+  const next = { ...item, ...patch };
+  if (!item.foodRefId) return next;
+  if ("name" in patch || "unit" in patch || NUTRIENT_FIELDS.some((k) => k in patch)) {
+    const { foodRefId: _r, matchedName: _m, per100g: _p, ...manual } = next;
+    return manual;
+  }
+  const grams = patch.grams === undefined ? undefined : num(patch.grams);
+  if (grams === undefined || !item.per100g) return next;
+  const n = nutrientsForGrams(item.per100g, grams);
+  return { ...next, kcal: str(n.kcal), proteinG: str(n.proteinG), carbsG: str(n.carbsG), fatG: str(n.fatG) };
+}
+
+const isBlank = (i: ItemDraft) => !i.name.trim() && !i.quantity && !i.grams && !i.kcal;
+
+/**
+ * Adds assistant results to the form as editable rows, replacing untouched blank rows. Nutrients are
+ * left empty for foods the database didn't match, so the user fills them in rather than saving a guess.
+ */
+export function withAssistItems(d: MealDraft, items: FoodAssist["items"]): MealDraft {
+  const added = items.map((i) => itemToDraft(i, i.nutrients ?? {}, { matchedName: i.matchedName, per100g: i.per100g }));
+  // Over the item limit, the schema's message shows on save rather than items silently disappearing.
+  return { ...d, source: "ai_parsed", items: [...d.items.filter((i) => !isBlank(i)), ...added] };
+}
 
 /**
  * Builds the value to validate. Grams default to the quantity for g and ml; calories default to the
@@ -67,6 +116,7 @@ export function draftToMeal(d: MealDraft): unknown {
     occurredAt: toInstant(d.localDate, d.time),
     mealType: d.mealType,
     ...(d.note.trim() && { note: d.note.trim() }),
+    ...(d.source && { source: d.source }),
     items: d.items.map((i) => ({
       name: i.name,
       quantity: num(i.quantity),
@@ -76,6 +126,7 @@ export function draftToMeal(d: MealDraft): unknown {
       proteinG: num(i.proteinG),
       carbsG: num(i.carbsG),
       fatG: num(i.fatG),
+      ...(i.foodRefId && { foodRefId: i.foodRefId }),
     })),
   };
 }

@@ -5,10 +5,12 @@ import type { Warning } from "./result";
 
 const macro = fixed(0, 1000, 1);
 
+export const FOOD_UNITS = ["g", "ml", "serving", "piece"] as const;
+
 const foodItem = z.object({
   name: text(1, 120),
   quantity: z.number().positive().max(10_000),
-  unit: z.enum(["g", "ml", "serving", "piece"]),
+  unit: z.enum(FOOD_UNITS),
   /** Resolved weight in grams. */
   grams: fixed(0, 5000, 1),
   kcal: z.number().int().min(0).max(5000),

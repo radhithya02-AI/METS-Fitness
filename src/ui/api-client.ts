@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { coachAssistSchema, foodAssistSchema, workoutAssistSchema } from "@/domain/assist";
 import { ENTITIES, storedSchema, type EntityName, type EntityValue, type Stored } from "@/domain/entities";
 import { appErrorSchema, fail, ok, type Result, type Warning } from "@/domain/result";
 
@@ -39,6 +40,12 @@ export async function getJson<S extends z.ZodType>(path: string, schema: S, fetc
   return r.ok ? ok(r.value.data) : r;
 }
 
+/** POSTs a JSON body and validates `data`, e.g. for the assistant endpoints. */
+async function postJson<S extends z.ZodType>(path: string, body: unknown, schema: S, fetcher: Fetcher = fetch): Promise<Result<z.output<S>>> {
+  const r = await call("POST", path, schema, body, fetcher);
+  return r.ok ? ok(r.value.data) : r;
+}
+
 /** The result of a save: the stored entity plus any soft warnings the server attached. */
 export type Saved<E extends EntityName> = { data: Stored<E>; warnings: Warning[] };
 
@@ -63,3 +70,10 @@ export type EntityClient<E extends EntityName> = ReturnType<typeof entityClient<
 
 /** One client per entity, e.g. `api.meals.list({ from, to })`. */
 export const api = Object.fromEntries((Object.keys(ENTITIES) as EntityName[]).map((n) => [n, entityClient(n)])) as { [E in EntityName]: EntityClient<E> };
+
+/** The assistant endpoints. Results are drafts for the user to review in the form. */
+export const assist = {
+  food: (text: string) => postJson("/api/v1/assist/food", { text }, foodAssistSchema),
+  workout: (text: string) => postJson("/api/v1/assist/workout", { text }, workoutAssistSchema),
+  coach: (localDate: string, question?: string) => postJson("/api/v1/assist/coach", { localDate, ...(question && { question }) }, coachAssistSchema),
+};

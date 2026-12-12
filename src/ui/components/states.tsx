@@ -34,7 +34,7 @@ export function ErrorState({ error, onRetry }: { error: AppError; onRetry: () =>
   );
 }
 
-function Skeleton() {
+export function Skeleton() {
   return (
     <div className="animate-pulse space-y-2" aria-hidden="true">
       <div className="h-7 w-1/2 rounded bg-surface-2" />

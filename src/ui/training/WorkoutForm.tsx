@@ -6,9 +6,11 @@ import { newId } from "@/domain/ids";
 import type { Warning } from "@/domain/result";
 import { earliestLogDate } from "@/domain/time";
 import { unitLabels, type UnitSystem } from "@/domain/units";
-import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
+import { Button, Card, Field, FormMessages, inputClass, FormActions } from "../components/form";
 import { useSave } from "../use-save";
-import { draftToWorkout, emptySet, nextSet, type ExerciseDraft, type SetDraft, type WorkoutDraft } from "./workout-draft";
+import { assist } from "../api-client";
+import { AssistBox } from "../components/AssistBox";
+import { draftToWorkout, emptySet, nextSet, withAssistExercises, type ExerciseDraft, type SetDraft, type WorkoutDraft } from "./workout-draft";
 
 type Props = {
   draft: WorkoutDraft;
@@ -152,6 +154,18 @@ export function WorkoutForm({ draft: initial, version, today, units, exercises, 
           </Field>
         </div>
 
+        <AssistBox
+          id="w-assist"
+          label="Describe your workout"
+          placeholder="e.g. bench 3x8 at 60 kg, then a 20 minute run, 3.5 km"
+          run={assist.workout}
+          onResult={(r) => setD((prev) => withAssistExercises(prev, r.exercises, units))}
+          note={(r) => {
+            if (r.unmatched.length) return `Not in your exercises yet: ${r.unmatched.join(", ")}. Create ${r.unmatched.length > 1 ? "them" : "it"} below, then add the sets.`;
+            return r.needsConfirmation ? "Some sets may be misread. Check them before saving." : "Check the sets before saving.";
+          }}
+        />
+
         <ol className="space-y-3">
           {d.exercises.map((ex, i) => (
             <li key={i} className="@container rounded-xl bg-surface-2 p-3">
@@ -226,14 +240,14 @@ export function WorkoutForm({ draft: initial, version, today, units, exercises, 
         </div>
 
         <FormMessages error={error} />
-        <div className="flex flex-wrap gap-2">
+        <FormActions>
           <Button type="submit" variant="primary" disabled={saving}>
             {saving ? "Saving…" : "Save workout"}
           </Button>
           <Button variant="ghost" onClick={onCancel} disabled={saving}>
             Cancel
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Card>
   );

@@ -98,7 +98,7 @@ function HabitForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
   );
 }
 
-function HabitRow({ habit, logs, date, onChanged }: { habit: Stored<"habits">; logs: Stored<"habitLogs">[]; date: string; onChanged: () => void }) {
+function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"habits">; logs: Stored<"habitLogs">[]; date: string; onLogged: () => void; onArchived: () => void }) {
   const log = logs.find((l) => l.habitId === habit.id && l.localDate === date);
   const logSave = useSave("habitLogs");
   const habitSave = useSave("habits");
@@ -107,9 +107,9 @@ function HabitRow({ habit, logs, date, onChanged }: { habit: Stored<"habits">; l
 
   const record = async (v: number) => {
     const r = await logSave.save({ id: log?.id ?? newId(), habitId: habit.id, localDate: date, value: v }, log?.version);
-    if (r.ok) onChanged();
+    if (r.ok) onLogged();
   };
-  const archive = async () => (await habitSave.save({ ...habit, archivedAt: new Date().toISOString() }, habit.version)).ok && onChanged();
+  const archive = async () => (await habitSave.save({ ...habit, archivedAt: new Date().toISOString() }, habit.version)).ok && onArchived();
 
   return (
     <li className="space-y-2 py-3">
@@ -176,7 +176,7 @@ export function HabitsSection({ today }: { today: string }) {
       ) : (
         <ul className="divide-y divide-line">
           {active.map((h) => (
-            <HabitRow key={`${h.id}-${date}`} habit={h} logs={logList} date={date} onChanged={() => { habits.reload(); logs.reload(); }} />
+            <HabitRow key={`${h.id}-${date}`} habit={h} logs={logList} date={date} onLogged={logs.reload} onArchived={habits.reload} />
           ))}
         </ul>
       )}

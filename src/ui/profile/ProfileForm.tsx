@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { unitLabels } from "@/domain/units";
 import { authClient } from "../auth/auth-client";
 import type { Stored } from "@/domain/entities";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
@@ -14,7 +15,7 @@ const TIMEZONES = typeof Intl.supportedValuesOf === "function" ? Intl.supportedV
 export function ProfileForm({ draft: initial, version, onSaved, onCancel }: Props) {
   const [d, setD] = useState(initial);
   const { save, saving, error, fieldError } = useSave("profile");
-  const imperial = d.unitSystem === "imperial";
+  const labels = unitLabels(d.unitSystem);
 
   // A new profile starts with the name given at sign-up.
   useEffect(() => {
@@ -56,7 +57,7 @@ export function ProfileForm({ draft: initial, version, onSaved, onCancel }: Prop
               </select>
             )}
           </Field>
-          <Field id="p-height" label={`Height (${imperial ? "in" : "cm"})`} error={fieldError("heightCm")}>
+          <Field id="p-height" label={`Height (${labels.length})`} error={fieldError("heightCm")}>
             {(p) => <input {...p} aria-invalid={p.invalid} inputMode="decimal" className={inputClass} value={d.height} onChange={(e) => set("height", e.target.value)} />}
           </Field>
           <Field id="p-tz" label="Time zone" error={fieldError("timezone")} hint="Decides which day a log belongs to.">
@@ -92,7 +93,7 @@ export function ProfileForm({ draft: initial, version, onSaved, onCancel }: Prop
             )}
           </Field>
           {d.goal !== "maintain" && (
-            <Field id="p-rate" label={`Rate (${imperial ? "lb" : "kg"} per week)`} error={fieldError("goalRateKgPerWeek")} hint={d.goal === "lose" ? "Up to 1 kg (2.2 lb) a week." : "Up to 0.5 kg (1.1 lb) a week."}>
+            <Field id="p-rate" label={`Rate (${labels.weight} per week)`} error={fieldError("goalRateKgPerWeek")} hint={d.goal === "lose" ? "Up to 1 kg (2.2 lb) a week." : "Up to 0.5 kg (1.1 lb) a week."}>
               {(p) => <input {...p} aria-invalid={p.invalid} inputMode="decimal" className={inputClass} value={d.rate} onChange={(e) => set("rate", e.target.value)} />}
             </Field>
           )}

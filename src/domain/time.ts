@@ -37,6 +37,9 @@ export function addDays(localDate: string, days: number): string {
   return new Date(Date.parse(`${localDate}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** Whole days from one local date to another (negative when `to` is earlier). */
+export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
 /** 0 = Sunday … 6 = Saturday. */
 export function dayOfWeek(localDate: string): number {
   return new Date(`${localDate}T00:00:00Z`).getUTCDay();

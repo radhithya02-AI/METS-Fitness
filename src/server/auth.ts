@@ -27,6 +27,7 @@ export function createAuth(db: Database, config: AuthConfig) {
     basePath: "/api/auth",
     database: drizzleAdapter(db, { provider: "pg", schema: authTables }),
     emailAndPassword: { enabled: true, minPasswordLength: 10, maxPasswordLength: 128, autoSignIn: true },
+    // No cookie cache: every request checks the session table, so a sign-out revokes the cookie at once.
     session: { expiresIn: 30 * DAY_S, updateAge: DAY_S },
     rateLimit: {
       enabled: true,

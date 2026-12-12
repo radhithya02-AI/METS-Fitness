@@ -20,21 +20,21 @@ export function bmr(p: Pick<UserProfile, "sexForEnergyCalc" | "heightCm">, weigh
   return 10 * weightKg + 6.25 * p.heightCm - 5 * age + (p.sexForEnergyCalc === "male" ? 5 : -161);
 }
 
-export type EnergyEstimate = { age: number; bmrKcal: number; tdeeKcal: number };
-
-/** Resting (BMR) and total daily (TDEE) energy, rounded to whole kcal for display. */
-export function energyEstimate(p: UserProfile, weightKg: number, today: string): EnergyEstimate {
+function rawEstimate(p: UserProfile, weightKg: number, today: string) {
   const age = ageOn(p.birthDate, today);
   const resting = bmr(p, weightKg, age);
-  return { age, bmrKcal: Math.round(resting), tdeeKcal: Math.round(resting * ACTIVITY_FACTORS[p.activityLevel]) };
+  return { age, resting, total: resting * ACTIVITY_FACTORS[p.activityLevel] };
 }
 
-const tdee = (p: UserProfile, weightKg: number, today: string): number =>
-  bmr(p, weightKg, ageOn(p.birthDate, today)) * ACTIVITY_FACTORS[p.activityLevel];
+/** Resting (BMR) and total daily (TDEE) energy, rounded to whole kcal for display. */
+export function energyEstimate(p: UserProfile, weightKg: number, today: string) {
+  const e = rawEstimate(p, weightKg, today);
+  return { age: e.age, bmrKcal: Math.round(e.resting), tdeeKcal: Math.round(e.total) };
+}
 
 /** Suggested targets: TDEE adjusted for the goal rate, protein by body weight, 25% fat, rest carbs. */
 export function suggestTargets(p: UserProfile, weightKg: number, today: string): Omit<NutritionTarget, "id"> {
-  const raw = tdee(p, weightKg, today) + (p.goalRateKgPerWeek * KCAL_PER_KG) / 7;
+  const raw = rawEstimate(p, weightKg, today).total + (p.goalRateKgPerWeek * KCAL_PER_KG) / 7;
   const kcal = Math.round(Math.min(MAX_TARGET_KCAL, Math.max(MIN_TARGET_KCAL, raw)));
   const proteinG = Math.round(PROTEIN_G_PER_KG * weightKg);
   const fatG = Math.round((kcal * FAT_SHARE) / 9);

@@ -50,7 +50,5 @@ export function weightSeries(logs: readonly WeightLog[]): WeightPoint[] {
 
 /** Change in trend weight between the first and last points, or null with fewer than two days. */
 export function trendChangeKg(series: readonly WeightPoint[]): number | null {
-  const first = series[0];
-  const last = series.at(-1);
-  return first && last && series.length > 1 ? round(last.trendKg - first.trendKg, 2) : null;
+  return series.length > 1 ? round(series.at(-1)!.trendKg - series[0]!.trendKg, 2) : null;
 }

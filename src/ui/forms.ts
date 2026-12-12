@@ -1,8 +1,16 @@
+import { macroKcal } from "@/domain/profile";
+
 /** Form inputs hold strings; an empty or non-numeric field becomes undefined so the schema reports it. */
 export function num(value: string): number | undefined {
   if (value.trim() === "") return undefined;
   const n = Number(value);
   return Number.isFinite(n) ? n : undefined;
+}
+
+/** Calories implied by macro fields (4/4/9), or undefined until all three are numbers. */
+export function macroKcalOf(f: { proteinG: string; carbsG: string; fatG: string }): number | undefined {
+  const [p, c, fat] = [num(f.proteinG), num(f.carbsG), num(f.fatG)];
+  return p === undefined || c === undefined || fat === undefined ? undefined : Math.round(macroKcal(p, c, fat));
 }
 
 /** Shows a stored number in an input: empty for missing values. */

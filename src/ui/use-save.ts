@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ENTITIES, type EntityName, type EntityValue } from "@/domain/entities";
-import { fail, parseWith, type AppError, type Result } from "@/domain/result";
+import { parseWith, type AppError, type Result } from "@/domain/result";
 import { api, type EntityClient, type Saved } from "./api-client";
 
 type SaveState = { saving: boolean; error: AppError | null };
@@ -22,9 +22,8 @@ export function useSave<E extends EntityName>(entity: E) {
     }
     setState({ saving: true, error: null });
     const client: EntityClient<E> = api[entity];
-    const r = await (version === undefined ? client.create(parsed.value) : client.update(version, parsed.value)).catch(() =>
-      fail<Saved<E>>("network", "Can't reach the server. Check your connection."),
-    );
+    // The client never throws: network failures come back as a `network` error.
+    const r = await (version === undefined ? client.create(parsed.value) : client.update(version, parsed.value));
     setState({ saving: false, error: r.ok ? null : r.error });
     return r;
   }
@@ -38,5 +37,5 @@ export function useSave<E extends EntityName>(entity: E) {
 
   const fieldError = (path: string): string[] | undefined => state.error?.fieldErrors?.[path];
 
-  return { ...state, save, remove, fieldError, clearError: () => setState((s) => ({ ...s, error: null })) };
+  return { ...state, save, remove, fieldError };
 }

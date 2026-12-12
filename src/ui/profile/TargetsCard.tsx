@@ -5,11 +5,11 @@ import { energyEstimate, suggestTargets } from "@/domain/energy";
 import type { Stored } from "@/domain/entities";
 import { targetFor, type NutritionTarget } from "@/domain/profile";
 import type { Warning } from "@/domain/result";
-import { displayWeight, lbToKg } from "@/domain/units";
+import { displayWeight, unitLabels, weightToKg } from "@/domain/units";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
-import { fmt, num } from "../forms";
+import { fmt, macroKcalOf, num } from "../forms";
 import { useSave } from "../use-save";
-import { draftMacroKcal, draftToTarget, EMPTY_TARGET, targetToDraft, type TargetDraft } from "./profile-draft";
+import { draftToTarget, EMPTY_TARGET, targetToDraft, type TargetDraft } from "./profile-draft";
 
 type Props = {
   profile: Stored<"profile">;
@@ -41,7 +41,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
   const units = profile.unitSystem;
   const [typedWeight, setTypedWeight] = useState("");
   const typed = num(typedWeight);
-  const weightKg = latestWeight?.kg ?? (typed === undefined ? undefined : units === "imperial" ? lbToKg(typed) : typed);
+  const weightKg = latestWeight?.kg ?? (typed === undefined ? undefined : weightToKg(typed, units));
   const current = targetFor(today, targets);
   const sameDay = targets.find((t) => t.effectiveFrom === today);
   const [manual, setManual] = useState<TargetDraft | null>(null);
@@ -49,7 +49,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
   const { save, saving, error, fieldError } = useSave("targets");
 
   const estimate = weightKg !== undefined && weightKg >= 25 ? energyEstimate(profile, weightKg, today) : null;
-  const suggested = estimate && weightKg !== undefined ? suggestTargets(profile, weightKg, today) : null;
+  const suggested = estimate && suggestTargets(profile, weightKg!, today);
 
   async function apply(draft: TargetDraft, mode: NutritionTarget["mode"]) {
     const r = await save(draftToTarget(draft, mode, today, sameDay), sameDay?.version);
@@ -59,7 +59,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
     onSaved();
   }
 
-  const manualKcal = manual && draftMacroKcal(manual);
+  const manualKcal = manual ? macroKcalOf(manual) : undefined;
 
   return (
     <Card title="Energy and targets">
@@ -71,7 +71,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
               Using your weigh-in of {fmt(displayWeight(latestWeight.kg, units).value)} {displayWeight(latestWeight.kg, units).unit} on {latestWeight.localDate}.
             </p>
           ) : (
-            <Field id="t-weight" label={`Current weight (${units === "imperial" ? "lb" : "kg"})`} hint="Log weigh-ins under Progress to keep this current.">
+            <Field id="t-weight" label={`Current weight (${unitLabels(units).weight})`} hint="Log weigh-ins under Progress to keep this current.">
               {(p) => <input {...p} inputMode="decimal" className={inputClass} value={typedWeight} onChange={(e) => setTypedWeight(e.target.value)} />}
             </Field>
           )}
@@ -114,7 +114,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
                   </Field>
                 ))}
               </div>
-              {manualKcal != null && <p className="text-xs text-muted">Macros add up to {fmt(manualKcal, 0)} kcal. They must be within 5% of calories.</p>}
+              {manualKcal !== undefined && <p className="text-xs text-muted">Macros add up to {fmt(manualKcal, 0)} kcal. They must be within 5% of calories.</p>}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="primary" disabled={saving}>
                   Save targets

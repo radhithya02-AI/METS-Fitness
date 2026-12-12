@@ -28,7 +28,7 @@ export function TodayView() {
   const date = useToday();
   const { state, reload } = useRequest(date, loadDay);
   const profile = useProfile();
-  const units = profile.state.status === "success" && profile.state.data ? profile.state.data.unitSystem : "metric";
+  const { units } = profile;
   const weight = (kg: number | null) => {
     if (kg === null) return { value: "–" };
     const shown = displayWeight(kg, units);

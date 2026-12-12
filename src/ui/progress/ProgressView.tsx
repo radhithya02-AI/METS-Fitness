@@ -10,7 +10,7 @@ import { WeightSection } from "./WeightSection";
 export function ProgressView() {
   const today = useToday();
   const profile = useProfile();
-  const units = profile.state.status === "success" && profile.state.data ? profile.state.data.unitSystem : "metric";
+  const { units } = profile;
   return (
     <>
       <PageHeader title="Progress" />

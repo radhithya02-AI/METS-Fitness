@@ -5,9 +5,9 @@ import { nutritionTargetInput, userProfileInput } from "@/domain/profile";
 import { weightLogInput } from "@/domain/weight";
 import { workoutSessionInput } from "@/domain/workout";
 import { profile, uuid7 } from "@/test/fixtures";
-import { fmt, num, str, timeOf, toInstant } from "./forms";
-import { draftToMeal, emptyItem, kcalFromMacros, mealToDraft, mealTypeAt, newMealDraft } from "./nutrition/meal-draft";
-import { draftMacroKcal, draftToProfile, draftToTarget, EMPTY_TARGET, newProfileDraft, profileToDraft, targetToDraft } from "./profile/profile-draft";
+import { fmt, macroKcalOf, num, str, timeOf, toInstant } from "./forms";
+import { draftToMeal, emptyItem, mealToDraft, mealTypeAt, newMealDraft } from "./nutrition/meal-draft";
+import { draftToProfile, draftToTarget, EMPTY_TARGET, newProfileDraft, profileToDraft, targetToDraft } from "./profile/profile-draft";
 import { draftToHabit, draftToWeight, newHabitDraft, newWeightDraft, weightToDraft } from "./progress/progress-draft";
 import { draftToWorkout, emptySet, newWorkoutDraft, nextSet, workoutToDraft } from "./training/workout-draft";
 
@@ -30,7 +30,7 @@ describe("meal drafts", () => {
   it("fills grams and kcal from amount and macros, and validates", () => {
     const d = newMealDraft("2026-12-10", "08:00");
     d.items = [{ ...emptyItem(), name: "Oats", quantity: "80", proteinG: "10.5", carbsG: "54", fatG: "5.5" }];
-    expect(kcalFromMacros(d.items[0]!)).toBe(308);
+    expect(macroKcalOf(d.items[0]!)).toBe(308);
     const meal = mealEntryInput.parse(draftToMeal(d));
     expect(meal).toMatchObject({ localDate: "2026-12-10", mealType: "breakfast", items: [{ grams: 80, kcal: 308 }] });
     expect(mealToDraft(meal)).toMatchObject({ id: d.id, time: "08:00", items: [{ grams: "80", kcal: "308" }] });
@@ -41,7 +41,7 @@ describe("meal drafts", () => {
     d.note = "  ";
     const r = mealEntryInput.safeParse(draftToMeal(d));
     expect(r.success).toBe(false);
-    expect(kcalFromMacros(d.items[0]!)).toBeUndefined();
+    expect(macroKcalOf(d.items[0]!)).toBeUndefined();
     expect(draftToMeal({ ...d, note: " ok " })).toMatchObject({ note: "ok" });
   });
 });
@@ -121,8 +121,8 @@ describe("profile and target drafts", () => {
   });
   it("edits the same-day target instead of adding another", () => {
     const d = targetToDraft({ kcal: 2200, proteinG: 150, carbsG: 230, fatG: 75 });
-    expect(draftMacroKcal(d)).toBe(2195);
-    expect(draftMacroKcal(EMPTY_TARGET)).toBeNull();
+    expect(macroKcalOf(d)).toBe(2195);
+    expect(macroKcalOf(EMPTY_TARGET)).toBeUndefined();
     const same = { id: uuid7() };
     expect(nutritionTargetInput.parse(draftToTarget(d, "manual", "2026-12-12", same))).toMatchObject({ id: same.id, effectiveFrom: "2026-12-12", mode: "manual" });
     expect((draftToTarget(d, "computed", "2026-12-12") as { id: string }).id).not.toBe(same.id);

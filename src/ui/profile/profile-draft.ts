@@ -1,7 +1,7 @@
 import { round } from "@/domain/base";
 import { newId } from "@/domain/ids";
-import { macroKcal, type NutritionTarget, type UserProfile } from "@/domain/profile";
-import { cmToIn, inToCm, kgToLb, lbToKg } from "@/domain/units";
+import type { NutritionTarget, UserProfile } from "@/domain/profile";
+import { displayLength, kgToLb, lengthToCm, weightToKg } from "@/domain/units";
 import { num, str } from "../forms";
 
 export type ProfileDraft = {
@@ -45,7 +45,7 @@ export function profileToDraft(p: UserProfile): ProfileDraft {
   const rate = Math.abs(p.goalRateKgPerWeek);
   return {
     ...p,
-    height: str(imperial ? round(cmToIn(p.heightCm), 1) : p.heightCm),
+    height: str(displayLength(p.heightCm, p.unitSystem)),
     rate: str(imperial ? round(kgToLb(rate), 2) : rate),
   };
 }
@@ -55,13 +55,13 @@ export function draftToProfile(d: ProfileDraft): unknown {
   const imperial = d.unitSystem === "imperial";
   const height = num(d.height);
   const rate = d.goal === "maintain" ? 0 : num(d.rate);
-  const rateKg = rate === undefined ? undefined : imperial ? lbToKg(rate) : rate;
+  const rateKg = rate === undefined ? undefined : weightToKg(rate, d.unitSystem);
   return {
     id: d.id,
     displayName: d.displayName,
     birthDate: d.birthDate,
     sexForEnergyCalc: d.sexForEnergyCalc || undefined,
-    heightCm: height === undefined ? undefined : imperial ? inToCm(height) : height,
+    heightCm: height === undefined ? undefined : lengthToCm(height, d.unitSystem),
     timezone: d.timezone,
     unitSystem: d.unitSystem,
     activityLevel: d.activityLevel,
@@ -73,12 +73,6 @@ export function draftToProfile(d: ProfileDraft): unknown {
 export type TargetDraft = { kcal: string; proteinG: string; carbsG: string; fatG: string };
 
 export const EMPTY_TARGET: TargetDraft = { kcal: "", proteinG: "", carbsG: "", fatG: "" };
-
-/** Calories implied by the macro fields (4/4/9), or null until all three are numbers. */
-export function draftMacroKcal(d: TargetDraft): number | null {
-  const [p, c, f] = [num(d.proteinG), num(d.carbsG), num(d.fatG)];
-  return p === undefined || c === undefined || f === undefined ? null : Math.round(macroKcal(p, c, f));
-}
 
 export const targetToDraft = (t: Pick<NutritionTarget, "kcal" | "proteinG" | "carbsG" | "fatG">): TargetDraft => ({
   kcal: str(t.kcal),

@@ -1,25 +1,23 @@
-import { addDays } from "@/domain/time";
-import { displayWeight } from "@/domain/units";
+import { addDays, daysBetween } from "@/domain/time";
+import { displayWeight, unitLabels, type UnitSystem } from "@/domain/units";
 import type { WeightPoint } from "@/domain/weight";
-
-const dayIndex = (from: string, d: string) => Math.round((Date.parse(d) - Date.parse(from)) / 86_400_000);
 
 /**
  * Daily weigh-ins as dots and the 7-day trend as a line. The SVG stretches to its box while strokes
  * keep their width, and labels are HTML, so text stays readable from phone to laptop.
  */
-export function WeightChart({ series, to, units }: { series: WeightPoint[]; to: string; units: "metric" | "imperial" }) {
+export function WeightChart({ series, to, units }: { series: WeightPoint[]; to: string; units: UnitSystem }) {
   const show = (kg: number) => displayWeight(kg, units).value;
   const values = series.flatMap((p) => [show(p.kg), show(p.trendKg)]);
   const lo = Math.floor(Math.min(...values) - 0.5);
   const hi = Math.ceil(Math.max(...values) + 0.5);
   // Start a day before the first reading so the first dot isn't on the edge.
   const from = addDays(series[0]!.localDate, -1);
-  const span = Math.max(1, dayIndex(from, to));
-  const x = (d: string) => (dayIndex(from, d) / span) * 100;
+  const span = Math.max(1, daysBetween(from, to));
+  const x = (d: string) => (daysBetween(from, d) / span) * 100;
   const y = (v: number) => ((hi - v) / (hi - lo)) * 100;
   const last = series.at(-1)!;
-  const unit = displayWeight(0, units).unit;
+  const unit = unitLabels(units).weight;
   const ticks = [hi, (lo + hi) / 2, lo];
 
   return (

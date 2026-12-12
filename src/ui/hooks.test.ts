@@ -23,8 +23,6 @@ describe("useSave", () => {
     await act(async () => void (await result.current.save({ ...w, weightKg: undefined })));
     expect(f).not.toHaveBeenCalled();
     expect(result.current.fieldError("weightKg")).toEqual(["Required."]);
-    act(() => result.current.clearError());
-    expect(result.current.error).toBeNull();
   });
 
   it("creates without a version and updates with one", async () => {

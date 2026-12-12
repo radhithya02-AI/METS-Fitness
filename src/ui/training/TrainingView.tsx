@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Stored } from "@/domain/entities";
 import type { Warning } from "@/domain/result";
-import { displayWeight, mToDistance } from "@/domain/units";
+import { displayWeight, mToDistance, unitLabels, type UnitSystem } from "@/domain/units";
 import { sessionTotals } from "@/domain/workout";
 import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
@@ -17,13 +17,12 @@ import { useToday } from "../use-today";
 import { newWorkoutDraft, workoutToDraft, type WorkoutDraft } from "./workout-draft";
 import { WorkoutForm } from "./WorkoutForm";
 
-type Units = "metric" | "imperial";
 const loadWorkouts = (date: string) => api.workouts.list({ from: date, to: date });
 const loadExercises = () => api.exercises.list();
 
 const STATUS_LABEL = { planned: "Planned", in_progress: "In progress", completed: "Completed" } as const;
 
-function WorkoutCard({ w, units, names, onEdit, onDeleted }: { w: Stored<"workouts">; units: Units; names: Map<string, string>; onEdit: () => void; onDeleted: () => void }) {
+function WorkoutCard({ w, units, names, onEdit, onDeleted }: { w: Stored<"workouts">; units: UnitSystem; names: Map<string, string>; onEdit: () => void; onDeleted: () => void }) {
   const { remove, saving, error } = useSave("workouts");
   const t = sessionTotals(w);
   const vol = displayWeight(t.volumeKg, units);
@@ -31,7 +30,7 @@ function WorkoutCard({ w, units, names, onEdit, onDeleted }: { w: Stored<"workou
     `${t.workingSets} working sets`,
     t.volumeKg > 0 && `${fmt(vol.value, 0)} ${vol.unit} volume`,
     t.cardioSec > 0 && `${fmt(t.cardioSec / 60, 0)} min cardio`,
-    t.distanceM > 0 && `${fmt(mToDistance(t.distanceM, units), 2)} ${units === "imperial" ? "mi" : "km"}`,
+    t.distanceM > 0 && `${fmt(mToDistance(t.distanceM, units), 2)} ${unitLabels(units).distance}`,
   ].filter(Boolean);
   return (
     <li className="rounded-2xl border border-line bg-surface p-4">
@@ -74,7 +73,7 @@ export function TrainingView() {
   const [warnings, setWarnings] = useState<Warning[]>([]);
 
   if (!today || !date) return <PageHeader title="Training" />;
-  const units: Units = profile.state.status === "success" && profile.state.data ? profile.state.data.unitSystem : "metric";
+  const { units } = profile;
   const catalog = exercises.state.status === "success" ? exercises.state.data : [];
   const names = new Map(catalog.map((e) => [e.id, e.name]));
   const failed = [workouts, exercises].find((r) => r.state.status === "error");

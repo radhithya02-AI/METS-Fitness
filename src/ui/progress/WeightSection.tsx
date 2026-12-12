@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Stored } from "@/domain/entities";
 import type { Warning } from "@/domain/result";
 import { addDays, earliestLogDate } from "@/domain/time";
-import { displayWeight } from "@/domain/units";
+import { displayWeight, unitLabels, type UnitSystem } from "@/domain/units";
 import { trendChangeKg, weightSeries } from "@/domain/weight";
 import { api } from "../api-client";
 import { Button, Card, DeleteButton, Field, FormMessages, inputClass } from "../components/form";
@@ -15,19 +15,16 @@ import { useSave } from "../use-save";
 import { draftToWeight, newWeightDraft, weightToDraft, type WeightDraft } from "./progress-draft";
 import { WeightChart } from "./WeightChart";
 
-type Units = "metric" | "imperial";
-const RANGES = [30, 90, 365] as const;
+const LONGEST = 365;
+const RANGES = [30, 90, LONGEST] as const;
 
-/** Key encodes the range so changing it refetches; trend needs 6 extra days before the range starts. */
-const loadWeights = (key: string) => {
-  const [from, to] = key.split("_") as [string, string];
-  return api.weights.list({ from: addDays(from, -6), to });
-};
+/** One fetch covers every range; the 6 extra days give the first day in range a full 7-day trend. */
+const loadWeights = (today: string) => api.weights.list({ from: addDays(today, -(LONGEST - 1) - 6), to: today });
 
-function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }: { draft: WeightDraft; version?: number; today: string; units: Units; onSaved: (w: Warning[]) => void; onCancel: () => void }) {
+function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }: { draft: WeightDraft; version?: number; today: string; units: UnitSystem; onSaved: (w: Warning[]) => void; onCancel: () => void }) {
   const [d, setD] = useState(initial);
   const { save, saving, error, fieldError } = useSave("weights");
-  const u = units === "imperial" ? { w: "lb", l: "in" } : { w: "kg", l: "cm" };
+  const u = unitLabels(units);
   const set = (k: keyof WeightDraft) => (e: React.ChangeEvent<HTMLInputElement>) => setD({ ...d, [k]: e.target.value });
   return (
     <form
@@ -40,7 +37,7 @@ function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }
       }}
     >
       <div className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
-        <Field id="wt-weight" label={`Weight (${u.w})`} error={fieldError("weightKg")}>
+        <Field id="wt-weight" label={`Weight (${u.weight})`} error={fieldError("weightKg")}>
           {(p) => <input {...p} aria-invalid={p.invalid} inputMode="decimal" className={inputClass} value={d.weight} onChange={set("weight")} autoFocus />}
         </Field>
         <Field id="wt-date" label="Date" error={fieldError("localDate")}>
@@ -52,7 +49,7 @@ function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }
         <Field id="wt-fat" label="Body fat % (optional)" error={fieldError("bodyFatPct")}>
           {(p) => <input {...p} aria-invalid={p.invalid} inputMode="decimal" className={inputClass} value={d.bodyFatPct} onChange={set("bodyFatPct")} />}
         </Field>
-        <Field id="wt-waist" label={`Waist ${u.l} (optional)`} error={fieldError("waistCm")}>
+        <Field id="wt-waist" label={`Waist ${u.length} (optional)`} error={fieldError("waistCm")}>
           {(p) => <input {...p} aria-invalid={p.invalid} inputMode="decimal" className={inputClass} value={d.waist} onChange={set("waist")} />}
         </Field>
         <Field id="wt-note" label="Note (optional)" className="col-span-2 @xl:col-span-3">
@@ -72,7 +69,7 @@ function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }
   );
 }
 
-function WeightRow({ w, units, onEdit, onDeleted }: { w: Stored<"weights">; units: Units; onEdit: () => void; onDeleted: () => void }) {
+function WeightRow({ w, units, onEdit, onDeleted }: { w: Stored<"weights">; units: UnitSystem; onEdit: () => void; onDeleted: () => void }) {
   const { remove, saving, error } = useSave("weights");
   const shown = displayWeight(w.weightKg, units);
   return (
@@ -95,10 +92,10 @@ function WeightRow({ w, units, onEdit, onDeleted }: { w: Stored<"weights">; unit
   );
 }
 
-export function WeightSection({ today, units }: { today: string; units: Units }) {
+export function WeightSection({ today, units }: { today: string; units: UnitSystem }) {
   const [range, setRange] = useState<(typeof RANGES)[number]>(90);
   const from = addDays(today, -(range - 1));
-  const weights = useRequest(`${from}_${today}`, loadWeights);
+  const weights = useRequest(today, loadWeights);
   const [editing, setEditing] = useState<{ draft: WeightDraft; version?: number } | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
 
@@ -146,7 +143,7 @@ export function WeightSection({ today, units }: { today: string; units: Units })
               <p>
                 <span className="text-muted">Trend </span>
                 <span className="font-semibold tabular-nums">
-                  {fmt(displayWeight(series.at(-1)!.trendKg, units).value)} {displayWeight(0, units).unit}
+                  {fmt(displayWeight(series.at(-1)!.trendKg, units).value)} {unitLabels(units).weight}
                 </span>
               </p>
               {change !== null && (
@@ -154,7 +151,7 @@ export function WeightSection({ today, units }: { today: string; units: Units })
                   <span className="text-muted">Change </span>
                   <span className="font-semibold tabular-nums">
                     {change > 0 ? "+" : ""}
-                    {fmt(displayWeight(change, units).value)} {displayWeight(0, units).unit}
+                    {fmt(displayWeight(change, units).value)} {unitLabels(units).weight}
                   </span>
                 </p>
               )}

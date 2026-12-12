@@ -6,7 +6,8 @@ import type { Warning } from "@/domain/result";
 import { earliestLogDate } from "@/domain/time";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
 import { useSave } from "../use-save";
-import { draftToMeal, emptyItem, FOOD_UNITS, kcalFromMacros, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
+import { macroKcalOf } from "../forms";
+import { draftToMeal, emptyItem, FOOD_UNITS, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
 
 type Props = {
   draft: MealDraft;
@@ -70,7 +71,7 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
           ))}
           {d.items.map((item, i) => {
             const err = (f: string) => fieldError(`items.${i}.${f}`);
-            const implied = kcalFromMacros(item);
+            const implied = macroKcalOf(item);
             return (
               <div key={i} className="rounded-xl bg-surface-2 p-3">
                 <div className="grid grid-cols-2 gap-3 @lg:grid-cols-[2fr_1fr_1fr_1fr]">

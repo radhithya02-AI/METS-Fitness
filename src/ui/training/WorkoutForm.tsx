@@ -5,16 +5,16 @@ import type { Stored } from "@/domain/entities";
 import { newId } from "@/domain/ids";
 import type { Warning } from "@/domain/result";
 import { earliestLogDate } from "@/domain/time";
+import { unitLabels, type UnitSystem } from "@/domain/units";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
 import { useSave } from "../use-save";
 import { draftToWorkout, emptySet, nextSet, type ExerciseDraft, type SetDraft, type WorkoutDraft } from "./workout-draft";
 
-type Units = "metric" | "imperial";
 type Props = {
   draft: WorkoutDraft;
   version?: number;
   today: string;
-  units: Units;
+  units: UnitSystem;
   exercises: Stored<"exercises">[];
   onExerciseAdded: () => void;
   onSaved: (w: Stored<"workouts">, warnings: Warning[]) => void;
@@ -58,12 +58,12 @@ function NewExercise({ onCreated }: { onCreated: (e: Stored<"exercises">) => voi
   );
 }
 
-function SetRow({ set, kind, units, n, onChange, onRemove, errors }: { set: SetDraft; kind: ExerciseDraft["exerciseKind"]; units: Units; n: number; onChange: (s: Partial<SetDraft>) => void; onRemove?: () => void; errors: string[] }) {
-  const w = units === "imperial" ? "lb" : "kg";
-  const input = (key: keyof SetDraft, label: string, mode: "numeric" | "decimal" = "decimal") => (
+function SetRow({ set, kind, units, n, onChange, onRemove, errors }: { set: SetDraft; kind: ExerciseDraft["exerciseKind"]; units: UnitSystem; n: number; onChange: (s: Partial<SetDraft>) => void; onRemove?: () => void; errors: string[] }) {
+  const labels = unitLabels(units);
+  const input = (key: Exclude<keyof SetDraft, "isWarmup" | "completed">, label: string, mode: "numeric" | "decimal" = "decimal") => (
     <label className="flex flex-col gap-1 text-xs text-muted">
       {label}
-      <input aria-label={`Set ${n} ${label}`} inputMode={mode} className={small} value={set[key] as string} onChange={(e) => onChange({ [key]: e.target.value })} />
+      <input aria-label={`Set ${n} ${label}`} inputMode={mode} className={small} value={set[key]} onChange={(e) => onChange({ [key]: e.target.value })} />
     </label>
   );
   return (
@@ -73,13 +73,13 @@ function SetRow({ set, kind, units, n, onChange, onRemove, errors }: { set: SetD
         {kind === "strength" ? (
           <>
             {input("reps", "Reps", "numeric")}
-            {input("weight", w)}
+            {input("weight", labels.weight)}
             {input("rpe", "RPE")}
           </>
         ) : (
           <>
             {input("minutes", "Minutes")}
-            {kind === "cardio" ? input("distance", units === "imperial" ? "Miles" : "Km") : <span />}
+            {kind === "cardio" ? input("distance", labels.distance) : <span />}
             <span />
           </>
         )}

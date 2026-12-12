@@ -1,9 +1,8 @@
 import { newId } from "@/domain/ids";
-import { displayWeight, distanceToM, mToDistance, weightToKg } from "@/domain/units";
+import { displayWeight, distanceToM, mToDistance, weightToKg, type UnitSystem } from "@/domain/units";
 import type { WorkoutSession } from "@/domain/workout";
 import { num, str, timeOf, toInstant } from "../forms";
 
-type Units = "metric" | "imperial";
 type Kind = WorkoutSession["exercises"][number]["exerciseKind"];
 
 export type SetDraft = {
@@ -50,7 +49,7 @@ export const newWorkoutDraft = (localDate: string, time: string): WorkoutDraft =
   exercises: [],
 });
 
-export function workoutToDraft(w: WorkoutSession, units: Units): WorkoutDraft {
+export function workoutToDraft(w: WorkoutSession, units: UnitSystem): WorkoutDraft {
   const minutes = w.endedAt ? Math.round((Date.parse(w.endedAt) - Date.parse(w.occurredAt)) / 60_000) : undefined;
   return {
     id: w.id,
@@ -77,7 +76,7 @@ export function workoutToDraft(w: WorkoutSession, units: Units): WorkoutDraft {
 }
 
 /** Only the fields that matter for the kind are sent, in metric, for the shared schema to check. */
-function setToValue(s: SetDraft, kind: Kind, units: Units) {
+function setToValue(s: SetDraft, kind: Kind, units: UnitSystem) {
   const weight = num(s.weight);
   const minutes = num(s.minutes);
   const distance = num(s.distance);
@@ -91,7 +90,7 @@ function setToValue(s: SetDraft, kind: Kind, units: Units) {
   };
 }
 
-export function draftToWorkout(d: WorkoutDraft, units: Units): unknown {
+export function draftToWorkout(d: WorkoutDraft, units: UnitSystem): unknown {
   const occurredAt = toInstant(d.localDate, d.time);
   const minutes = num(d.durationMin);
   return {

@@ -58,7 +58,7 @@ export function EnergyHero({ n }: { n: Nutrition | null }) {
           ) : (
             <>
               <Headline n={n} />
-              <ul className="mt-7 grid grid-cols-3 gap-x-5">
+              <ul className="mt-7 grid grid-cols-3 gap-x-4 sm:gap-x-5">
                 {MACROS.slice(1).map((m, i) => {
                   const target = n.target?.[m.key];
                   return (
@@ -69,12 +69,16 @@ export function EnergyHero({ n }: { n: Nutrition | null }) {
                       </p>
                       <p className="font-numeric mt-1 text-2xl">
                         <CountUp value={n.totals[m.key]} digits={1} />
-                        <span className="unit ml-1 text-xs">
-                          {target !== undefined && `/ ${fmt(target, 0)} `}
-                          {m.unit}
-                        </span>
+                        <span className="unit ml-0.5 text-xs">{m.unit}</span>
                       </p>
-                      {target !== undefined && <Meter className="mt-2 h-1" share={progressOf(n.totals[m.key], target)} color={hueColor(m.hue)} index={i} />}
+                      {target !== undefined && (
+                        <>
+                          <p className="font-mono text-2xs text-muted">
+                            of {fmt(target, 0)} {m.unit}
+                          </p>
+                          <Meter className="mt-2 h-1" share={progressOf(n.totals[m.key], target)} color={hueColor(m.hue)} index={i} />
+                        </>
+                      )}
                     </li>
                   );
                 })}

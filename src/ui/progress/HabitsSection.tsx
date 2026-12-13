@@ -141,7 +141,7 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
             <li
               key={d.localDate}
               title={`${formatDay(d.localDate, date)}: ${d.complete ? "done" : d.due ? "not done" : "not scheduled"}`}
-              className={`h-2.5 flex-1 rounded-full ${d.complete ? "bg-accent shadow-[0_0_10px_-2px_var(--color-accent)]" : d.due ? "bg-line" : "bg-surface-2"}`}
+              className={`h-2.5 flex-1 rounded-full ${d.complete ? "bg-accent shadow-[0_0_10px_-2px_var(--color-accent)]" : d.due ? "bg-muted/40" : "bg-surface-2"}`}
             />
           ))}
         </ol>

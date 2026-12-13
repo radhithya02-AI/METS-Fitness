@@ -14,14 +14,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav
         aria-label="Main"
         data-tabbar
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 rounded-[1.75rem] border border-line bg-surface/95 p-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] sm:sticky sm:inset-auto sm:top-0 sm:h-dvh sm:rounded-none sm:border-y-0 sm:border-l-0 sm:bg-transparent sm:px-0 sm:pt-6 sm:shadow-none"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 rounded-[1.75rem] border border-line bg-surface p-1.5 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] sm:sticky sm:inset-auto sm:top-0 sm:h-dvh sm:rounded-none sm:border-y-0 sm:border-l-0 sm:bg-transparent sm:px-0 sm:pt-6 sm:shadow-none"
       >
         <Logo className="mb-8 hidden justify-center sm:flex lg:justify-start lg:px-6" />
         <NavLinks />
       </nav>
       <SessionRefresh />
       <Spotlight />
-      <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(var(--tabbar)+1.5rem)] pt-6 sm:px-6 sm:pb-12 lg:px-10 lg:pt-10">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 pb-[calc(var(--tabbar)+2.25rem)] pt-6 sm:px-6 sm:pb-12 lg:px-10 lg:pt-10">{children}</main>
     </div>
   );
 }

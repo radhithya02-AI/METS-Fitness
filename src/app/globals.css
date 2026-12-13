@@ -15,6 +15,7 @@
   --vivid-spark: #c6ff3d;
   /* How bright the 3D core's body is: a dark scene wants a dim glass, a light one a pale glass. */
   --core-body: 0.4;
+  --ring-lift: 0;
 }
 
 /* static: every token is emitted, since metric hues are also read by name from TS (hueColor) and the 3D scene. */
@@ -58,13 +59,15 @@
     --color-accent-soft: #e4f4c6;
     --color-danger: #c4291c;
     /* Darker metric hues so text and thin bars keep their contrast on white. */
-    --color-kcal: #d94b12;
+    --color-kcal: #b83d0b;
     --color-protein: #c81e5a;
-    --color-carbs: #a86b00;
+    --color-carbs: #8a5800;
     --color-fat: #5a48d6;
     --color-trend: #0a7ea4;
     --vivid-spark: #6fa800;
     --core-body: 0.75;
+    /* Light scenes flatten the rings' shading toward their pure hue, so arcs stay bright, not maroon. */
+    --ring-lift: 0.45;
   }
 }
 
@@ -109,6 +112,8 @@ body::before {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  /* A number and its unit never split across lines, however narrow the column. */
+  white-space: nowrap;
 }
 /* A unit beside a big number: back to normal width and weight so "kcal left" reads as words. */
 @utility unit {

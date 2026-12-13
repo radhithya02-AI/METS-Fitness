@@ -33,7 +33,7 @@ const RING_VERT = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }`;
 const RING_FRAG = /* glsl */ `
-  uniform vec3 uColor; uniform vec3 uTrack; uniform float uProgress;
+  uniform vec3 uColor; uniform vec3 uTrack; uniform float uProgress; uniform float uLift;
   varying vec3 vPos; varying vec3 vN; varying vec3 vView;
   const float TAU = 6.2831853;
   void main() {
@@ -41,7 +41,8 @@ const RING_FRAG = /* glsl */ `
     float lit = step(a, uProgress);
     vec3 n = normalize(vN);
     float rim = pow(1.0 - abs(dot(n, normalize(vView))), 2.2);
-    float shade = 0.62 + 0.38 * n.y;
+    // uLift flattens the shading toward the pure hue (light scheme), so arcs stay bright instead of maroon.
+    float shade = mix(0.62 + 0.38 * n.y, 1.0, uLift);
     float head = smoothstep(0.05, 0.0, uProgress - a) * lit;
     vec3 arc = uColor * shade * mix(0.7, 1.0, a / max(uProgress, 0.001)) + rim * 0.55 * uColor + head * 0.45;
     vec3 track = uTrack * (0.9 + 0.4 * shade) + rim * 0.08;
@@ -126,13 +127,15 @@ export function createEnergyScene(canvas: HTMLCanvasElement, opts: Options): Ene
   const read = (name: string) => css.getPropertyValue(name).trim() || "#888";
   const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+  // One uniform object shared by all rings, so a scheme change sets it once.
+  const ringLift = { value: 0 };
   const ringGeos = RADII.map((r) => new TorusGeometry(r, TUBE, 14, coarse ? 120 : 180));
   const rings = ringGeos.map((geo, i) => {
     const mat = new ShaderMaterial({
       precision,
       vertexShader: RING_VERT,
       fragmentShader: RING_FRAG,
-      uniforms: { uColor: { value: new Color() }, uTrack: { value: new Color() }, uProgress: { value: 0 } },
+      uniforms: { uColor: { value: new Color() }, uTrack: { value: new Color() }, uProgress: { value: 0 }, uLift: ringLift },
     });
     const mesh = new Mesh(geo, mat);
     mesh.position.z = (i - 1.5) * -0.08;
@@ -152,7 +155,7 @@ export function createEnergyScene(canvas: HTMLCanvasElement, opts: Options): Ene
   sparkGeo.setAttribute("position", new BufferAttribute(new Float32Array(SPARKS * 3), 3));
   sparkGeo.setAttribute("aOrbit", new BufferAttribute(orbit, 4));
   const sparkUniforms = { uTime: { value: 0 }, uScale: { value: 26 * dpr }, uColor: { value: new Color() } };
-  const sparks = new Points(sparkGeo, new ShaderMaterial({ precision, vertexShader: SPARK_VERT, fragmentShader: SPARK_FRAG, uniforms: sparkUniforms, blending: AdditiveBlending, depthWrite: false, transparent: true }));
+  const sparks = new Points(sparkGeo, new ShaderMaterial({ precision, vertexShader: SPARK_VERT, fragmentShader: SPARK_FRAG, uniforms: sparkUniforms, blending: AdditiveBlending, premultipliedAlpha: true, depthWrite: false, transparent: true }));
   sparks.frustumCulled = false;
   rig.add(sparks);
 
@@ -164,6 +167,7 @@ export function createEnergyScene(canvas: HTMLCanvasElement, opts: Options): Ene
   // Colors depend only on the scheme and the ring hues, so they are read at start and on a scheme change.
   function applyColors() {
     const track = read("--color-line");
+    ringLift.value = Number(read("--ring-lift")) || 0;
     rings.forEach((m, i) => {
       m.material.uniforms.uColor!.value.set(read(`--vivid-${input.rings[i]?.hue ?? "kcal"}`));
       m.material.uniforms.uTrack!.value.set(track);

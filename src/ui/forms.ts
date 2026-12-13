@@ -1,9 +1,14 @@
 import { macroKcal } from "@/domain/profile";
 
-/** Form inputs hold strings; an empty or non-numeric field becomes undefined so the schema reports it. */
+/**
+ * Form inputs hold strings; an empty or non-numeric field becomes undefined so the schema reports it.
+ * A decimal comma ("72,5") is read as a point, since many phone keypads offer only a comma. A comma
+ * before exactly three digits ("1,500") could be a thousands separator, so it is not accepted.
+ */
 export function num(value: string): number | undefined {
-  if (value.trim() === "") return undefined;
-  const n = Number(value);
+  const v = value.trim();
+  if (v === "") return undefined;
+  const n = Number(/^-?\d+,(\d{1,2}|\d{4,})$/.test(v) ? v.replace(",", ".") : v);
   return Number.isFinite(n) ? n : undefined;
 }
 
@@ -18,7 +23,9 @@ export const str = (value: number | undefined | null): string => (value === unde
 
 /** An instant from a day and a wall-clock time on this device, e.g. ("2026-12-12", "07:30"). */
 export function toInstant(localDate: string, time: string): string {
-  return new Date(`${localDate}T${time || "12:00"}`).toISOString();
+  const d = new Date(`${localDate}T${time || "12:00"}`);
+  // A cleared date field gives an invalid date: return "" so validation flags the field instead of throwing.
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 
 /** Wall-clock `HH:MM` of an instant on this device. */
@@ -29,6 +36,15 @@ export function timeOf(instant: string): string {
 
 /** The current wall-clock time, for new entries. */
 export const nowTime = (): string => timeOf(new Date().toISOString());
+
+/** A day for people: "Sun, Dec 13" in the current year, "Jun 15, 1995" otherwise (order follows the locale). */
+const THIS_YEAR = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
+const OTHER_YEAR = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+export function formatDay(localDate: string, today?: string): string {
+  const d = new Date(`${localDate}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return localDate;
+  return (today?.slice(0, 4) === localDate.slice(0, 4) ? THIS_YEAR : OTHER_YEAR).format(d);
+}
 
 /** Compact number for display: up to one decimal, locale grouping. */
 export const fmt = (n: number, decimals = 1): string => n.toLocaleString(undefined, { maximumFractionDigits: decimals });

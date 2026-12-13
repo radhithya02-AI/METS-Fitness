@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import type { Stored } from "@/domain/entities";
-import { habitDays, isDueOn } from "@/domain/habit";
+import { habitDays, habitUnit, isDueOn } from "@/domain/habit";
 import { newId } from "@/domain/ids";
 import { addDays } from "@/domain/time";
 import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
 import { Button, Card, DeleteButton, Field, FormMessages, inputClass } from "../components/form";
 import { EmptyState, ErrorState } from "../components/states";
-import { fmt, num } from "../forms";
+import { fmt, formatDay, num } from "../forms";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
 import { draftToHabit, newHabitDraft, type HabitDraft } from "./progress-draft";
@@ -117,7 +117,7 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
         <div>
           <p className="font-medium">{habit.name}</p>
           <p className="text-xs text-muted">
-            {habit.kind === "check" ? "Done / not done" : `Target ${fmt(habit.target ?? 0)} ${habit.unit ?? (habit.kind === "duration" ? "min" : "")}`}
+            {habit.kind === "check" ? "Done / not done" : `Target ${fmt(habit.target ?? 0)} ${habitUnit(habit)}`}
             {!isDueOn(habit, date) && " · not scheduled this day"}
           </p>
         </div>
@@ -134,24 +134,27 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
           </form>
         )}
       </div>
-      <ol className="flex gap-1" aria-label={`${habit.name}, last 7 days`}>
-        {days.map((d) => (
-          <li
-            key={d.localDate}
-            title={`${d.localDate}: ${d.complete ? "done" : d.due ? "not done" : "not scheduled"}`}
-            className={`h-2 flex-1 rounded-full ${d.complete ? "bg-accent" : d.due ? "bg-line" : "bg-surface-2"}`}
-          />
-        ))}
-      </ol>
+      <div className="flex flex-wrap items-center gap-x-3">
+        <ol className="flex min-w-40 flex-1 gap-1" aria-label={`${habit.name}, last 7 days`}>
+          {days.map((d) => (
+            <li
+              key={d.localDate}
+              title={`${formatDay(d.localDate, date)}: ${d.complete ? "done" : d.due ? "not done" : "not scheduled"}`}
+              className={`h-2 flex-1 rounded-full ${d.complete ? "bg-accent" : d.due ? "bg-line" : "bg-surface-2"}`}
+            />
+          ))}
+        </ol>
+        <DeleteButton label="Archive" disabled={habitSave.saving} onConfirm={archive} />
+      </div>
       <FormMessages error={logSave.error ?? habitSave.error} />
-      <DeleteButton label="Archive" disabled={habitSave.saving} onConfirm={archive} />
     </li>
   );
 }
 
 /** Habit check-ins for a chosen day, with a 7-day strip. Archiving keeps past logs. */
 export function HabitsSection({ today }: { today: string }) {
-  const [date, setDate] = useState(today);
+  const [picked, setPicked] = useState<string | null>(null);
+  const date = picked ?? today;
   const habits = useRequest("habits", loadHabits);
   const logs = useRequest(date, loadLogs);
   const [adding, setAdding] = useState(false);
@@ -166,7 +169,7 @@ export function HabitsSection({ today }: { today: string }) {
           <HabitForm onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); habits.reload(); }} />
         </div>
       )}
-      <DayNav date={date} today={today} onChange={setDate} />
+      <DayNav date={date} today={today} onChange={setPicked} />
       {failed?.state.status === "error" ? (
         <ErrorState error={failed.state.error} onRetry={failed.reload} />
       ) : habits.state.status !== "success" || logs.state.status !== "success" ? (

@@ -28,7 +28,7 @@ describe("coachingFacts", () => {
       nutrition: logged(1500, 101),
       training: { sessions: 1, completedSets: 12, volumeKg: 4000 },
       weight: { kg: 80, trendKg: 80.5 },
-      habits: [{ habitId: "h1", name: "Water", due: true, value: 8, complete: true }, { habitId: "h2", name: "Walk", due: true, value: 0, complete: false }, { habitId: "h3", name: "Yoga", due: false, value: 0, complete: false }],
+      habits: [{ habitId: "h1", name: "Water", kind: "count", target: 8, due: true, value: 8, complete: true }, { habitId: "h2", name: "Walk", kind: "check", due: true, value: 0, complete: false }, { habitId: "h3", name: "Yoga", kind: "check", due: false, value: 0, complete: false }],
     });
     const facts = coachingFacts(today, [first, day("2026-12-07"), today], "imperial");
     expect(facts.find((f) => f.id === "weight_trend_down")?.label).toBe("Weight trend lost since 2026-12-06");

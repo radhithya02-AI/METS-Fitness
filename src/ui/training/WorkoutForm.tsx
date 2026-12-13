@@ -10,6 +10,7 @@ import { Button, Card, Field, FormMessages, inputClass, FormActions } from "../c
 import { useSave } from "../use-save";
 import { assist } from "../api-client";
 import { AssistBox } from "../components/AssistBox";
+import { isOn, useAssistStatus } from "../use-assist-status";
 import { draftToWorkout, emptySet, nextSet, withAssistExercises, type ExerciseDraft, type SetDraft, type WorkoutDraft } from "./workout-draft";
 
 type Props = {
@@ -123,6 +124,7 @@ export function WorkoutForm({ draft: initial, version, today, units, exercises, 
   const [d, setD] = useState(initial);
   const [pick, setPick] = useState("");
   const { save, saving, error, fieldError } = useSave("workouts");
+  const ai = useAssistStatus();
   const byId = new Map(exercises.map((e) => [e.id, e]));
 
   const setExercise = (i: number, ex: ExerciseDraft) => setD({ ...d, exercises: d.exercises.map((e, j) => (j === i ? ex : e)) });
@@ -154,17 +156,19 @@ export function WorkoutForm({ draft: initial, version, today, units, exercises, 
           </Field>
         </div>
 
-        <AssistBox
-          id="w-assist"
-          label="Describe your workout"
-          placeholder="e.g. bench 3x8 at 60 kg, then a 20 minute run, 3.5 km"
-          run={assist.workout}
-          onResult={(r) => setD((prev) => withAssistExercises(prev, r.exercises, units))}
-          note={(r) => {
-            if (r.unmatched.length) return `Not in your exercises yet: ${r.unmatched.join(", ")}. Create ${r.unmatched.length > 1 ? "them" : "it"} below, then add the sets.`;
-            return r.needsConfirmation ? "Some sets may be misread. Check them before saving." : "Check the sets before saving.";
-          }}
-        />
+        {isOn(ai, "workout") && (
+          <AssistBox
+            id="w-assist"
+            label="Describe your workout"
+            placeholder="e.g. bench 3x8 at 60 kg, then a 20 minute run, 3.5 km"
+            run={assist.workout}
+            onResult={(r) => setD((prev) => withAssistExercises(prev, r.exercises, units))}
+            note={(r) => {
+              if (r.unmatched.length) return `Not in your exercises yet: ${r.unmatched.join(", ")}. Create ${r.unmatched.length > 1 ? "them" : "it"} below, then add the sets.`;
+              return r.needsConfirmation ? "Some sets may be misread. Check them before saving." : "Check the sets before saving.";
+            }}
+          />
+        )}
 
         <ol className="space-y-3">
           {d.exercises.map((ex, i) => (

@@ -35,7 +35,7 @@ describe("daySummary", () => {
     expect(s.nutrition).toMatchObject({ logged: true, totals: { kcal: 300 }, remainingKcal: 1900 });
     expect(s.training).toEqual({ sessions: 1, completedSets: 2, volumeKg: 960 });
     expect(s.weight).toEqual({ kg: 81, trendKg: 81.5 });
-    expect(s.habits).toEqual([{ habitId: water.id, name: "Water", due: true, value: 8, complete: true }]);
+    expect(s.habits).toEqual([{ habitId: water.id, name: "Water", kind: "count", target: 8, unit: "glasses", due: true, value: 8, complete: true }]);
   });
 });
 

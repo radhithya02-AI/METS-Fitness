@@ -9,7 +9,7 @@ import { trendChangeKg, weightSeries } from "@/domain/weight";
 import { api } from "../api-client";
 import { Button, Card, DeleteButton, Field, FormMessages, inputClass } from "../components/form";
 import { EmptyState, ErrorState } from "../components/states";
-import { fmt, nowTime } from "../forms";
+import { fmt, formatDay, nowTime } from "../forms";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
 import { draftToWeight, newWeightDraft, weightToDraft, type WeightDraft } from "./progress-draft";
@@ -17,6 +17,8 @@ import { WeightChart } from "./WeightChart";
 
 const LONGEST = 365;
 const RANGES = [30, 90, LONGEST] as const;
+/** Weigh-ins listed before "Show all", so the chart stays the focus. */
+const RECENT = 7;
 
 /** One fetch covers every range; the 6 extra days give the first day in range a full 7-day trend. */
 const loadWeights = (today: string) => api.weights.list({ from: addDays(today, -(LONGEST - 1) - 6), to: today });
@@ -69,7 +71,7 @@ function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }
   );
 }
 
-function WeightRow({ w, units, onEdit, onDeleted }: { w: Stored<"weights">; units: UnitSystem; onEdit: () => void; onDeleted: () => void }) {
+function WeightRow({ w, units, today, onEdit, onDeleted }: { w: Stored<"weights">; units: UnitSystem; today: string; onEdit: () => void; onDeleted: () => void }) {
   const { remove, saving, error } = useSave("weights");
   const shown = displayWeight(w.weightKg, units);
   return (
@@ -79,7 +81,7 @@ function WeightRow({ w, units, onEdit, onDeleted }: { w: Stored<"weights">; unit
           <span className="font-medium">{fmt(shown.value)} {shown.unit}</span>
           {w.bodyFatPct !== undefined && <span className="text-muted"> · {fmt(w.bodyFatPct)}% fat</span>}
         </p>
-        <p className="text-xs text-muted">{w.localDate}{w.note ? ` · ${w.note}` : ""}</p>
+        <p className="text-xs text-muted">{formatDay(w.localDate, today)}{w.note ? ` · ${w.note}` : ""}</p>
         <FormMessages error={error} />
       </div>
       <div className="flex gap-1">
@@ -98,6 +100,7 @@ export function WeightSection({ today, units }: { today: string; units: UnitSyst
   const weights = useRequest(today, loadWeights);
   const [editing, setEditing] = useState<{ draft: WeightDraft; version?: number } | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
+  const [showAll, setShowAll] = useState(false);
 
   const saved = (w: Warning[]) => {
     setEditing(null);
@@ -158,10 +161,15 @@ export function WeightSection({ today, units }: { today: string; units: UnitSyst
             </div>
             <WeightChart series={series} to={today} units={units} />
             <ul className="divide-y divide-line">
-              {inRange.map((w) => (
-                <WeightRow key={w.id} w={w} units={units} onDeleted={weights.reload} onEdit={() => { setWarnings([]); setEditing({ draft: weightToDraft(w, units), version: w.version }); }} />
+              {(showAll ? inRange : inRange.slice(0, RECENT)).map((w) => (
+                <WeightRow key={w.id} w={w} units={units} today={today} onDeleted={weights.reload} onEdit={() => { setWarnings([]); setEditing({ draft: weightToDraft(w, units), version: w.version }); }} />
               ))}
             </ul>
+            {inRange.length > RECENT && (
+              <Button variant="ghost" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+                {showAll ? "Show fewer" : `Show all ${inRange.length} weigh-ins`}
+              </Button>
+            )}
           </>
         )}
       </div>

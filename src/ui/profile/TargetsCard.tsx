@@ -7,7 +7,7 @@ import { targetFor, type NutritionTarget } from "@/domain/profile";
 import type { Warning } from "@/domain/result";
 import { displayWeight, unitLabels, weightToKg } from "@/domain/units";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
-import { fmt, macroKcalOf, num } from "../forms";
+import { fmt, formatDay, macroKcalOf, num } from "../forms";
 import { useSave } from "../use-save";
 import { draftToTarget, EMPTY_TARGET, targetToDraft, type TargetDraft } from "./profile-draft";
 
@@ -68,7 +68,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
           <h3 className="mb-1 text-sm font-medium">Estimate</h3>
           {latestWeight ? (
             <p className="mb-2 text-xs text-muted">
-              Using your weigh-in of {fmt(displayWeight(latestWeight.kg, units).value)} {displayWeight(latestWeight.kg, units).unit} on {latestWeight.localDate}.
+              Using your weigh-in of {fmt(displayWeight(latestWeight.kg, units).value)} {displayWeight(latestWeight.kg, units).unit} on {formatDay(latestWeight.localDate, today)}.
             </p>
           ) : (
             <Field id="t-weight" label={`Current weight (${unitLabels(units).weight})`} hint="Log weigh-ins under Progress to keep this current.">
@@ -100,7 +100,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
               <Row label="Protein" value={`${current.proteinG} g`} />
               <Row label="Carbs" value={`${current.carbsG} g`} />
               <Row label="Fat" value={`${current.fatG} g`} />
-              <Row label="Since" value={`${current.effectiveFrom} · ${current.mode === "computed" ? "suggested" : "set by you"}`} />
+              <Row label="Since" value={`${formatDay(current.effectiveFrom, today)} · ${current.mode === "computed" ? "suggested" : "set by you"}`} />
             </dl>
           ) : (
             <p className="text-sm text-muted">No targets yet. Use the suggestion or set your own.</p>

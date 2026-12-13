@@ -3,8 +3,10 @@ import type { Repositories } from "@/data/repositories";
 import type { Repository } from "@/data/repository";
 import { idSchema } from "@/domain/base";
 import { ENTITIES, isEntityName, type EntityName } from "@/domain/entities";
+import { canRun } from "@/ai/router";
 import { routerConfig } from "@/ai/router-config";
-import { assistTextInput, coachInput } from "@/domain/assist";
+import type { TaskName } from "@/ai/contracts";
+import { assistTextInput, coachInput, type AssistStatus } from "@/domain/assist";
 import { fail, ok, parseWith, type Result } from "@/domain/result";
 import { daySummary } from "@/domain/summary";
 import { addDays, localDateSchema } from "@/domain/time";
@@ -13,6 +15,9 @@ import type { Authenticate } from "./auth";
 import { readJson, respond } from "./http";
 import { checkRules } from "./rules";
 import { assistCoach, assistFood, assistWorkout, type AssistDeps } from "./assist";
+
+/** Assistant endpoint name to router task. */
+const ASSIST_TASKS = { food: "food_parse", workout: "workout_parse", coach: "coaching" } as const satisfies Record<keyof AssistStatus, TaskName>;
 
 export type ApiDeps = { repos: Repositories | null; authenticate: Authenticate; now: () => Date; assist?: AssistDeps };
 
@@ -74,10 +79,12 @@ export function createApi(deps: ApiDeps) {
   }
 
   /** Validates the body, applies the hourly budget, then runs one assistant task. */
-  const assisted = <S extends z.ZodType, T>(request: Request, schema: S, run: (s: Session, body: z.output<S>) => Promise<Result<T>>) =>
+  const assisted = <S extends z.ZodType, T>(request: Request, task: TaskName, schema: S, run: (s: Session, body: z.output<S>) => Promise<Result<T>>) =>
     guarded(request, async (s) => {
       const body = parseWith(schema, await readJson(request));
       if (!body.ok) return respond(body);
+      // No key for any of the task's models: say so at once, without using the hourly budget. Retrying won't help.
+      if (!canRun(task, assist)) return respond(fail("ai_unavailable", "The assistant isn't set up on this server. Enter it manually.", undefined, false));
       if (!withinBudget(s.userId)) return respond(fail("rate_limited", "You've used the assistant a lot this hour. Try again later, or enter it manually."));
       return respond(await run(s, body.value));
     });
@@ -136,15 +143,20 @@ export function createApi(deps: ApiDeps) {
         return respond(ok(daySummary({ localDate: d.value, targets, meals, workouts, weights, habits, habitLogs })));
       }),
 
+    /** GET /api/v1/assist: which assistant tasks can run, so the UI only offers those. */
+    assistStatus: (request: Request) =>
+      guarded(request, async () =>
+        respond(ok(Object.fromEntries(Object.entries(ASSIST_TASKS).map(([name, task]) => [name, canRun(task, assist)])) as AssistStatus))),
+
     /** POST /api/v1/assist/{food|workout|coach}. */
     assist: (request: Request, task: string) => {
       switch (task) {
         case "food":
-          return assisted(request, assistTextInput, (_s, b) => assistFood(b.text, assist));
+          return assisted(request, ASSIST_TASKS.food, assistTextInput, (_s, b) => assistFood(b.text, assist));
         case "workout":
-          return assisted(request, assistTextInput, async (s, b) => assistWorkout(b.text, await s.repos.exercises.list(s.userId), assist));
+          return assisted(request, ASSIST_TASKS.workout, assistTextInput, async (s, b) => assistWorkout(b.text, await s.repos.exercises.list(s.userId), assist));
         case "coach":
-          return assisted(request, coachInput, (s, b) => assistCoach(s, b.localDate, b.question, assist));
+          return assisted(request, ASSIST_TASKS.coach, coachInput, (s, b) => assistCoach(s, b.localDate, b.question, assist));
         default:
           return Promise.resolve(respond(fail("not_found", `Unknown assistant task "${task}".`)));
       }

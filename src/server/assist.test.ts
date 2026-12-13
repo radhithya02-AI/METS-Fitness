@@ -127,9 +127,18 @@ describe("assistant endpoints", () => {
     expect(await post("dance", {})).toMatchObject({ status: 404, body: { error: { code: "not_found" } } });
   });
 
-  it("reports ai_unavailable when no model keys are configured", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("with no model keys: reports every task off, answers 503 not-retryable at once, and never uses the hourly budget", async () => {
     const bare = createApi({ repos, authenticate: async () => ok(USER), now: () => NOW });
-    expect(await post("food", { text: "eggs" }, bare)).toMatchObject({ status: 503 });
+    const status = await bare.assistStatus(new Request("http://test/api/v1/assist"));
+    expect(await status.json()).toEqual({ data: { food: false, workout: false, coach: false } });
+    for (let i = 0; i < 61; i++) {
+      expect(await post("food", { text: "eggs" }, bare)).toMatchObject({ status: 503, body: { error: { code: "ai_unavailable", retryable: false } } });
+    }
+  });
+
+  it("reports a task on when any of its routes has a key", async () => {
+    const onlyGoogle = createApi({ repos, authenticate: async () => ok(USER), now: () => NOW, assist: { adapters: { google: { generate } }, config: routerConfig, foods: null } });
+    const res = await onlyGoogle.assistStatus(new Request("http://test/api/v1/assist"));
+    expect(await res.json()).toEqual({ data: { food: false, workout: true, coach: false } });
   });
 });

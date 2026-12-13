@@ -13,11 +13,13 @@ const schedule = z.discriminatedUnion("type", [
   z.object({ type: z.literal("times_per_week"), times: z.number().int().min(1).max(7) }),
 ]);
 
+export const habitKindSchema = z.enum(["check", "count", "duration"]);
+
 export const habitInput = z
   .object({
     id: idSchema,
     name: text(1, 60),
-    kind: z.enum(["check", "count", "duration"]),
+    kind: habitKindSchema,
     target: z.number().positive().max(100_000).optional(),
     unit: text(1, 20).optional(),
     schedule,
@@ -27,6 +29,9 @@ export const habitInput = z
     if (h.kind !== "check" && h.target === undefined) ctx.addIssue({ code: "custom", path: ["target"], message: "Count and duration habits need a target." });
   });
 export type Habit = z.output<typeof habitInput>;
+
+/** The unit a habit is counted in; duration habits default to minutes. */
+export const habitUnit = (h: { kind: Habit["kind"]; unit?: string | undefined }): string => h.unit ?? (h.kind === "duration" ? "min" : "");
 
 export const habitLogInput = z.object({
   id: idSchema,

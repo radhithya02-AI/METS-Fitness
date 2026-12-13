@@ -30,8 +30,9 @@ export function fail<T = never>(
   code: ErrorCode,
   message: string,
   fieldErrors?: Record<string, string[]>,
+  retryable = RETRYABLE.has(code),
 ): Result<T> {
-  return { ok: false, error: { code, message, retryable: RETRYABLE.has(code), ...(fieldErrors && { fieldErrors }) } };
+  return { ok: false, error: { code, message, retryable, ...(fieldErrors && { fieldErrors }) } };
 }
 
 /** Plain wording for the common issues people hit in forms; schema-specific messages pass through. */

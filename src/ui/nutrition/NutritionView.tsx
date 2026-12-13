@@ -8,7 +8,7 @@ import type { Warning } from "@/domain/result";
 import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
 import { Button, Card, DeleteButton, FormMessages } from "../components/form";
-import { EmptyState, ErrorState, PageHeader } from "../components/states";
+import { EmptyState, ErrorState, PageHeader, PageLoading } from "../components/states";
 import { fmt, nowTime } from "../forms";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
@@ -100,7 +100,7 @@ export function NutritionView() {
     setWarnings([]);
   };
 
-  if (!today || !date) return <PageHeader title="Nutrition" />;
+  if (!today || !date) return <PageLoading title="Nutrition" />;
 
   const target = targets.state.status === "success" ? targetFor(date, targets.state.data) : null;
 
@@ -147,7 +147,7 @@ export function NutritionView() {
             </ul>
           )}
         </div>
-        <Card title="Day total" className="lg:sticky lg:top-6">
+        <Card title="Day total" className={`lg:sticky lg:top-6 ${editing ? "" : "order-first lg:order-none"}`}>
           {meals.state.status === "success" ? (
             <>
               <Totals totals={sumMacros(meals.state.data.flatMap((m) => m.items))} target={target} />

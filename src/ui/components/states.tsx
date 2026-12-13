@@ -43,6 +43,16 @@ export function Skeleton() {
   );
 }
 
+/** A screen waiting for the profile (units and today's date) before it can show anything. */
+export function PageLoading({ title }: { title: string }) {
+  return (
+    <>
+      <PageHeader title={title} />
+      <Skeleton />
+    </>
+  );
+}
+
 type CardProps<T> = {
   title: string;
   /** Where to log or see more. */

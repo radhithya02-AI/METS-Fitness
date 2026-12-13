@@ -57,6 +57,10 @@ export const workoutAssistSchema = z.object({
 });
 export type WorkoutAssist = z.infer<typeof workoutAssistSchema>;
 
+/** Which assistant tasks this server can run: a task is off when no model key for its routes is set. */
+export const assistStatusSchema = z.object({ food: z.boolean(), workout: z.boolean(), coach: z.boolean() });
+export type AssistStatus = z.infer<typeof assistStatusSchema>;
+
 export const coachAssistSchema = z.object({ message: z.string(), facts: z.array(factSchema), model: z.string() });
 export type CoachAssist = z.infer<typeof coachAssistSchema>;
 

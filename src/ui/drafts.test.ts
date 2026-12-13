@@ -5,7 +5,7 @@ import { nutritionTargetInput, userProfileInput } from "@/domain/profile";
 import { weightLogInput } from "@/domain/weight";
 import { workoutSessionInput } from "@/domain/workout";
 import { profile, uuid7 } from "@/test/fixtures";
-import { fmt, macroKcalOf, num, str, timeOf, toInstant } from "./forms";
+import { fmt, formatDay, macroKcalOf, num, str, timeOf, toInstant } from "./forms";
 import { draftToMeal, emptyItem, mealToDraft, mealTypeAt, newMealDraft, editItem, withAssistItems } from "./nutrition/meal-draft";
 import { switchUnits, draftToProfile, draftToTarget, EMPTY_TARGET, newProfileDraft, profileToDraft, targetToDraft } from "./profile/profile-draft";
 import { draftToHabit, draftToWeight, newHabitDraft, newWeightDraft, weightToDraft } from "./progress/progress-draft";
@@ -17,9 +17,23 @@ describe("form helpers", () => {
     expect([str(undefined), str(null), str(0), str(2.5)]).toEqual(["", "", "0", "2.5"]);
     expect(fmt(1234.56)).toMatch(/1.?234\.6/);
   });
+  it("reads a decimal comma from phone keypads, but not an ambiguous thousands comma", () => {
+    expect([num("72,5"), num(" 0,25 "), num("-0,5"), num("0,1255"), num("1,500"), num("1,2,3")]).toEqual([72.5, 0.25, -0.5, 0.1255, undefined, undefined]);
+  });
+  it("shows the year only for other years", () => {
+    expect(formatDay("2026-12-13", "2026-12-13")).not.toMatch(/2026/);
+    expect(formatDay("2025-12-13", "2026-12-13")).toMatch(/2025/);
+    expect(formatDay("1995-06-15")).toMatch(/1995/);
+    expect(formatDay("")).toBe("");
+  });
   it("round-trips a local time through an instant", () => {
     expect(timeOf(toInstant("2026-12-12", "07:30"))).toBe("07:30");
     expect(timeOf(toInstant("2026-12-12", ""))).toBe("12:00");
+    expect(toInstant("", "07:30")).toBe("");
+    // A cleared date field reaches validation as field errors instead of throwing on submit.
+    const cleared = mealEntryInput.safeParse(draftToMeal(newMealDraft("", "07:30")));
+    expect(cleared.success).toBe(false);
+    expect(cleared.error?.issues.map((i) => i.path[0])).toEqual(expect.arrayContaining(["localDate", "occurredAt"]));
   });
 });
 

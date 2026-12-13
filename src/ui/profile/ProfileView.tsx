@@ -9,7 +9,7 @@ import { api } from "../api-client";
 import { authClient } from "../auth/auth-client";
 import { Button, Card } from "../components/form";
 import { ErrorState, PageHeader } from "../components/states";
-import { fmt } from "../forms";
+import { fmt, formatDay } from "../forms";
 import { deviceTimeZone, useProfile } from "../use-profile";
 import { useRequest } from "../use-request";
 import { ACTIVITY_LABELS, newProfileDraft, profileToDraft } from "./profile-draft";
@@ -39,7 +39,7 @@ function SignOut() {
 function ProfileSummary({ p, onEdit }: { p: Stored<"profile">; onEdit: () => void }) {
   const rate = displayWeight(Math.abs(p.goalRateKgPerWeek), p.unitSystem);
   const rows = [
-    ["Born", p.birthDate],
+    ["Born", formatDay(p.birthDate)],
     ["Height", `${fmt(displayLength(p.heightCm, p.unitSystem))} ${unitLabels(p.unitSystem).length}`],
     ["Activity", ACTIVITY_LABELS[p.activityLevel].split(" (")[0]!],
     ["Goal", p.goal === "maintain" ? "Maintain" : `${p.goal === "lose" ? "Lose" : "Gain"} ${fmt(rate.value, 2)} ${rate.unit}/week`],

@@ -25,9 +25,26 @@ async function loadProfile(): Promise<Result<Stored<"profile"> | null>> {
 export function useProfile() {
   const request = useRequest("profile", loadProfile);
   const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => setNow(new Date()), []);
   const profile = request.state.status === "success" ? request.state.data : null;
+  const timeZone = profile?.timezone ?? deviceTimeZone();
+  // Re-read the clock each minute and when the tab comes back, so a page left open overnight moves on
+  // to the new day. The Date only changes when the day does, so screens don't re-render every minute.
+  useEffect(() => {
+    const tick = () => {
+      const next = new Date();
+      setNow((prev) => (prev && toLocalDate(prev, timeZone) === toLocalDate(next, timeZone) ? prev : next));
+    };
+    tick();
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
+  }, [timeZone]);
   const units: UnitSystem = profile?.unitSystem ?? "metric";
-  const today = now && request.state.status !== "loading" ? toLocalDate(now, profile?.timezone ?? deviceTimeZone()) : null;
+  const today = now && request.state.status !== "loading" ? toLocalDate(now, timeZone) : null;
   return { ...request, units, today };
 }

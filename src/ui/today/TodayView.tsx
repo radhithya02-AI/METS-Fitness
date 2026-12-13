@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { daySummarySchema, type DaySummary } from "@/domain/summary";
+import { habitUnit } from "@/domain/habit";
 import { displayWeight } from "@/domain/units";
 import { getJson } from "../api-client";
-import { fmt } from "../forms";
+import { fmt, formatDay } from "../forms";
 import { AsyncCard, ErrorState, PageHeader } from "../components/states";
 import { useRequest } from "../use-request";
 import { useProfile } from "../use-profile";
@@ -23,6 +25,14 @@ function Stat({ value, unit, label }: { value: string; unit?: string; label: str
   );
 }
 
+/** "Done", "Not today", "Not done", or progress such as "5 / 8 glasses". */
+function habitStatus(h: DaySummary["habits"][number]): string {
+  if (h.complete) return "Done";
+  if (!h.due) return "Not today";
+  if (h.kind === "check") return "Not done";
+  return `${fmt(h.value)}${h.target === undefined ? "" : ` / ${fmt(h.target)}`} ${habitUnit(h)}`.trim();
+}
+
 /** Today: one request for the day summary. A failed request shows one alert; each card handles loading and empty. */
 export function TodayView() {
   const profile = useProfile();
@@ -36,7 +46,15 @@ export function TodayView() {
 
   return (
     <>
-      <PageHeader title="Today" subtitle={date ?? undefined} />
+      <PageHeader title="Today" subtitle={date ? formatDay(date, date) : undefined} />
+      {profile.state.status === "success" && profile.state.data === null && (
+        <p className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+          <span>Add your profile to get calorie and macro targets.</span>
+          <Link href="/more" className="inline-flex min-h-11 items-center font-medium text-accent">
+            Set up profile
+          </Link>
+        </p>
+      )}
       {state.status === "error" ? (
         <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
           <ErrorState error={state.error} onRetry={reload} />
@@ -46,7 +64,7 @@ export function TodayView() {
           <AsyncCard state={state} title="Nutrition" href="/nutrition" isEmpty={(d: DaySummary) => !d.nutrition.logged} emptyText="No meals logged yet today.">
             {({ nutrition: n }) => (
               <div className="grid grid-cols-2 gap-3 @xs:grid-cols-4">
-                <Stat value={fmt(n.totals.kcal)} unit="kcal" label={n.target ? `of ${fmt(n.target.kcal)}` : "eaten"} />
+                <Stat value={fmt(n.totals.kcal, 0)} unit="kcal" label={n.target ? `of ${fmt(n.target.kcal, 0)}` : "eaten"} />
                 <Stat value={fmt(n.totals.proteinG)} unit="g" label="protein" />
                 <Stat value={fmt(n.totals.carbsG)} unit="g" label="carbs" />
                 <Stat value={fmt(n.totals.fatG)} unit="g" label="fat" />
@@ -75,7 +93,7 @@ export function TodayView() {
                 {habits.map((h) => (
                   <li key={h.habitId} className="flex min-h-11 items-center justify-between gap-2">
                     <span className={h.due ? "" : "text-muted"}>{h.name}</span>
-                    <span className={h.complete ? "text-accent" : "text-muted"}>{h.complete ? "Done" : fmt(h.value)}</span>
+                    <span className={`tabular-nums ${h.complete ? "font-medium text-accent" : "text-muted"}`}>{habitStatus(h)}</span>
                   </li>
                 ))}
               </ul>

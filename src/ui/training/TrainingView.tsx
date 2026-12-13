@@ -8,7 +8,7 @@ import { sessionTotals } from "@/domain/workout";
 import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
 import { Button, Card, DeleteButton, FormMessages } from "../components/form";
-import { EmptyState, ErrorState, PageHeader } from "../components/states";
+import { EmptyState, ErrorState, PageHeader, PageLoading } from "../components/states";
 import { fmt, nowTime, timeOf } from "../forms";
 import { useProfile } from "../use-profile";
 import { useRequest } from "../use-request";
@@ -73,7 +73,7 @@ export function TrainingView() {
   const [editing, setEditing] = useState<{ draft: WorkoutDraft; version?: number } | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
 
-  if (!today || !date) return <PageHeader title="Training" />;
+  if (!today || !date) return <PageLoading title="Training" />;
   const catalog = exercises.state.status === "success" ? exercises.state.data : [];
   const names = new Map(catalog.map((e) => [e.id, e.name]));
   const failed = [workouts, exercises, profile].find((r) => r.state.status === "error");

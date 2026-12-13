@@ -10,6 +10,7 @@ import { useSave } from "../use-save";
 import { macroKcalOf } from "../forms";
 import { assist } from "../api-client";
 import { AssistBox } from "../components/AssistBox";
+import { isOn, useAssistStatus } from "../use-assist-status";
 import { draftToMeal, emptyItem, withAssistItems, editItem, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
 
 type Props = {
@@ -30,6 +31,7 @@ const MACROS = [
 export function MealForm({ draft: initial, version, today, onSaved, onCancel }: Props) {
   const [d, setD] = useState(initial);
   const { save, saving, error, fieldError } = useSave("meals");
+  const ai = useAssistStatus();
   const setItem = (i: number, patch: Partial<ItemDraft>) => setD({ ...d, items: d.items.map((it, j) => (j === i ? editItem(it, patch) : it)) });
 
   async function submit(e: React.FormEvent) {
@@ -65,18 +67,20 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
           </Field>
         </div>
 
-        <AssistBox
-          id={id("assist")}
-          label="Describe what you ate"
-          placeholder="e.g. 2 fried eggs, a slice of toast and a banana"
-          run={assist.food}
-          onResult={(r) => setD((prev) => withAssistItems(prev, r.items))}
-          note={(r) => {
-            const missing = r.items.filter((i) => !i.nutrients).map((i) => i.name);
-            if (missing.length) return `No food database match for ${missing.join(", ")}. Enter those nutrients yourself.`;
-            return r.needsConfirmation ? "Some amounts are rough estimates. Check the weights before saving." : "Nutrients come from USDA FoodData Central. Check the amounts before saving.";
-          }}
-        />
+        {isOn(ai, "food") && (
+          <AssistBox
+            id={id("assist")}
+            label="Describe what you ate"
+            placeholder="e.g. 2 fried eggs, a slice of toast and a banana"
+            run={assist.food}
+            onResult={(r) => setD((prev) => withAssistItems(prev, r.items))}
+            note={(r) => {
+              const missing = r.items.filter((i) => !i.nutrients).map((i) => i.name);
+              if (missing.length) return `No nutrient data found for ${missing.join(", ")}. Enter those nutrients yourself.`;
+              return r.needsConfirmation ? "Some amounts are rough estimates. Check the weights before saving." : "Nutrients come from USDA FoodData Central. Check the amounts before saving.";
+            }}
+          />
+        )}
 
         <fieldset className="space-y-3">
           <legend className="mb-2 text-sm font-medium">Foods</legend>

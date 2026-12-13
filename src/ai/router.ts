@@ -39,6 +39,12 @@ async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<
   }
 }
 
+/** True when at least one of the task's routes has a provider key set. */
+export function canRun(task: TaskName, deps: { adapters: Adapters; config: RouterConfig }): boolean {
+  const { primary, fallback } = deps.config[task];
+  return [primary, fallback].some((route) => route && deps.adapters[route.provider]);
+}
+
 /**
  * Runs a task on its primary model, then its fallback. A model's answer is used only if it
  * arrives in time, matches the output schema and passes the task's own check (coaching: grounding).

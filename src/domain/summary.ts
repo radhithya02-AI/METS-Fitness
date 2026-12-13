@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { round } from "./base";
-import { isComplete, isDueOn, type Habit, type HabitLog } from "./habit";
+import { habitKindSchema, isComplete, isDueOn, type Habit, type HabitLog } from "./habit";
 import { sumMacros, type MealEntry } from "./meal";
 import { targetFor, type NutritionTarget } from "./profile";
 import { localDateSchema } from "./time";
@@ -21,7 +21,9 @@ export const daySummarySchema = z.object({
   }),
   training: z.object({ sessions: z.number().int(), completedSets: z.number().int(), volumeKg: z.number() }),
   weight: z.object({ kg: z.number().nullable(), trendKg: z.number().nullable() }),
-  habits: z.array(z.object({ habitId: z.string(), name: z.string(), due: z.boolean(), value: z.number(), complete: z.boolean() })),
+  habits: z.array(
+    z.object({ habitId: z.string(), name: z.string(), kind: habitKindSchema, target: z.number().optional(), unit: z.string().optional(), due: z.boolean(), value: z.number(), complete: z.boolean() }),
+  ),
 });
 export type DaySummary = z.infer<typeof daySummarySchema>;
 
@@ -63,7 +65,7 @@ export function daySummary(input: DayInputs): DaySummary {
       .filter((h) => !h.archivedAt)
       .map((h) => {
         const value = values.get(h.id) ?? 0;
-        return { habitId: h.id, name: h.name, due: isDueOn(h, localDate), value, complete: isComplete(h, value) };
+        return { habitId: h.id, name: h.name, kind: h.kind, target: h.target, unit: h.unit, due: isDueOn(h, localDate), value, complete: isComplete(h, value) };
       }),
   };
 }

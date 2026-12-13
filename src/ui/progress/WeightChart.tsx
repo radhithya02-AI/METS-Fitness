@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from "@/domain/time";
 import { displayWeight, unitLabels, type UnitSystem } from "@/domain/units";
 import type { WeightPoint } from "@/domain/weight";
+import { formatDay } from "../forms";
 
 /**
  * Daily weigh-ins as dots and the 7-day trend as a line. The SVG stretches to its box while strokes
@@ -50,8 +51,8 @@ export function WeightChart({ series, to, units }: { series: WeightPoint[]; to: 
         </svg>
       </div>
       <div className="ml-12 mt-1 flex justify-between text-xs text-muted" aria-hidden="true">
-        <span>{series[0]!.localDate}</span>
-        <span>{to}</span>
+        <span>{formatDay(series[0]!.localDate, to)}</span>
+        <span>{formatDay(to, to)}</span>
       </div>
       <figcaption className="mt-2 flex gap-4 text-xs text-muted">
         <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-muted opacity-60" /> Daily weigh-in</span>

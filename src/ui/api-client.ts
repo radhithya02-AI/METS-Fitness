@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { coachAssistSchema, foodAssistSchema, workoutAssistSchema } from "@/domain/assist";
+import { assistStatusSchema, coachAssistSchema, foodAssistSchema, workoutAssistSchema } from "@/domain/assist";
 import { ENTITIES, storedSchema, type EntityName, type EntityValue, type Stored } from "@/domain/entities";
 import { appErrorSchema, fail, ok, type Result, type Warning } from "@/domain/result";
 
@@ -73,6 +73,7 @@ export const api = Object.fromEntries((Object.keys(ENTITIES) as EntityName[]).ma
 
 /** The assistant endpoints. Results are drafts for the user to review in the form. */
 export const assist = {
+  status: () => getJson("/api/v1/assist", assistStatusSchema),
   food: (text: string) => postJson("/api/v1/assist/food", { text }, foodAssistSchema),
   workout: (text: string) => postJson("/api/v1/assist/workout", { text }, workoutAssistSchema),
   coach: (localDate: string, question?: string) => postJson("/api/v1/assist/coach", { localDate, ...(question && { question }) }, coachAssistSchema),

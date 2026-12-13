@@ -7,7 +7,8 @@ import { addDays } from "@/domain/time";
 import { dailyWeights } from "@/domain/weight";
 import { api } from "../api-client";
 import { authClient } from "../auth/auth-client";
-import { Button, Card } from "../components/form";
+import type { AppError } from "@/domain/result";
+import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
 import { ErrorState, PageHeader } from "../components/states";
 import { fmt, formatDay } from "../forms";
 import { deviceTimeZone, useProfile } from "../use-profile";
@@ -36,6 +37,49 @@ function SignOut() {
   );
 }
 
+/** Deleting needs the password and removes every log with the account; nothing is kept to restore. */
+function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const r = await authClient().deleteAccount(password);
+    if (r.ok) return window.location.assign("/signin");
+    setBusy(false);
+    setError(r.error);
+  }
+  return (
+    <form onSubmit={submit} className="w-full space-y-3 rounded-2xl border border-danger/40 bg-danger/5 p-4">
+      <p className="text-sm">This permanently deletes your account and every meal, workout, weigh-in, habit and target in it. It can't be undone.</p>
+      <Field id="delete-password" label="Password">
+        {(p) => <input {...p} type="password" autoComplete="current-password" required className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} />}
+      </Field>
+      <FormMessages error={error} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="danger" disabled={busy || !password}>
+          {busy ? "Deleting…" : "Delete everything"}
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Keep my account
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <DeleteAccountForm onCancel={() => setOpen(false)} />
+  ) : (
+    <Button variant="danger" onClick={() => setOpen(true)}>
+      Delete account
+    </Button>
+  );
+}
+
 function ProfileSummary({ p, onEdit }: { p: Stored<"profile">; onEdit: () => void }) {
   const rate = displayWeight(Math.abs(p.goalRateKgPerWeek), p.unitSystem);
   const rows = [
@@ -46,11 +90,11 @@ function ProfileSummary({ p, onEdit }: { p: Stored<"profile">; onEdit: () => voi
   ];
   return (
     <Card title={p.displayName} actions={<Button onClick={onEdit}>Edit profile</Button>}>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm @lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 @lg:grid-cols-4">
         {rows.map(([k, v]) => (
           <div key={k}>
-            <dt className="text-muted">{k}</dt>
-            <dd>{v}</dd>
+            <dt className="eyebrow">{k}</dt>
+            <dd className="mt-1 font-semibold">{v}</dd>
           </div>
         ))}
       </dl>
@@ -74,7 +118,7 @@ function Content() {
     );
   }
   if (!today || profile.state.status !== "success" || targets.state.status !== "success" || weights.state.status !== "success") {
-    return <div className="h-48 animate-pulse rounded-2xl bg-surface-2" aria-busy="true" aria-label="Loading profile" />;
+    return <div className="h-48 skeleton rounded-3xl" aria-busy="true" aria-label="Loading profile" />;
   }
 
   const p = profile.state.data;
@@ -108,7 +152,10 @@ export function ProfileView() {
       <div className="space-y-4">
         <Content />
         <Card title="Account">
-          <SignOut />
+          <div className="flex flex-wrap items-start gap-2">
+            <SignOut />
+            <DeleteAccount />
+          </div>
         </Card>
       </div>
     </>

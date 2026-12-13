@@ -7,6 +7,7 @@ import { displayWeight, mToDistance, unitLabels, type UnitSystem } from "@/domai
 import { sessionTotals } from "@/domain/workout";
 import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
+import { Meter } from "../components/metric";
 import { Button, Card, DeleteButton, FormMessages } from "../components/form";
 import { EmptyState, ErrorState, PageHeader, PageLoading } from "../components/states";
 import { fmt, nowTime, timeOf } from "../forms";
@@ -26,27 +27,42 @@ function WorkoutCard({ w, units, names, canEdit, onEdit, onDeleted }: { w: Store
   const t = sessionTotals(w);
   const vol = displayWeight(t.volumeKg, units);
   const stats = [
-    `${t.workingSets} working sets`,
-    t.volumeKg > 0 && `${fmt(vol.value, 0)} ${vol.unit} volume`,
-    t.cardioSec > 0 && `${fmt(t.cardioSec / 60, 0)} min cardio`,
-    t.distanceM > 0 && `${fmt(mToDistance(t.distanceM, units), 2)} ${unitLabels(units).distance}`,
-  ].filter(Boolean);
+    { value: String(t.workingSets), unit: "", label: "working sets", show: true },
+    { value: fmt(vol.value, 0), unit: vol.unit, label: "volume", show: t.volumeKg > 0 },
+    { value: fmt(t.cardioSec / 60, 0), unit: "min", label: "cardio", show: t.cardioSec > 0 },
+    { value: fmt(mToDistance(t.distanceM, units), 2), unit: unitLabels(units).distance, label: "distance", show: t.distanceM > 0 },
+  ].filter((s) => s.show);
+  const most = Math.max(1, ...w.exercises.map((e) => e.sets.length));
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{w.title ?? "Workout"}</h3>
-        <p className="text-sm text-muted">
-          {timeOf(w.occurredAt)} · {STATUS_LABEL[w.status]}
-        </p>
+    <li className="card lift scroll-in p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="font-display text-xl">{w.title ?? "Workout"}</h3>
+          <p className="eyebrow mt-1">{timeOf(w.occurredAt)}</p>
+        </div>
+        <span className={`eyebrow rounded-full px-3 py-1 font-semibold ${w.status === "completed" ? "bg-accent-soft text-accent" : "border border-line"}`}>
+          {STATUS_LABEL[w.status]}
+        </span>
       </div>
-      <p className="mt-1 text-sm tabular-nums text-muted">{stats.join(" · ")}</p>
-      <ul className="mt-2 space-y-1 text-sm">
+      <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+        {stats.map(({ value, unit, label }) => (
+          <div key={label} className="flex flex-col-reverse gap-1.5">
+            <dt className="eyebrow">{label}</dt>
+            <dd className="font-numeric text-3xl leading-none">
+              {value}
+              {unit && <span className="unit ml-1 text-xs">{unit}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="mt-4 space-y-2 text-sm">
         {w.exercises.map((e, i) => (
-          <li key={i} className="flex justify-between gap-2">
-            <span>{names.get(e.exerciseId) ?? "Deleted exercise"}</span>
-            <span className="text-muted">
+          <li key={i} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
+            <span className="font-medium">{names.get(e.exerciseId) ?? "Deleted exercise"}</span>
+            <span className="font-mono text-xs text-muted">
               {e.sets.length} set{e.sets.length === 1 ? "" : "s"}
             </span>
+            <Meter className="col-span-2 h-1" share={e.sets.length / most} color="var(--color-accent)" index={i} />
           </li>
         ))}
       </ul>
@@ -112,7 +128,7 @@ export function TrainingView() {
             <ErrorState error={failed.state.error} onRetry={failed.reload} />
           </Card>
         ) : workouts.state.status !== "success" ? (
-          <div className="h-28 animate-pulse rounded-2xl bg-surface-2" aria-busy="true" aria-label="Loading workouts" />
+          <div className="h-28 skeleton rounded-3xl" aria-busy="true" aria-label="Loading workouts" />
         ) : workouts.state.data.length === 0 ? (
           <EmptyState>No workouts logged for this day.</EmptyState>
         ) : (

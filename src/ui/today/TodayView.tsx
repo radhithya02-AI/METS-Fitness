@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { daySummarySchema, type DaySummary } from "@/domain/summary";
 import { habitUnit } from "@/domain/habit";
@@ -10,17 +11,18 @@ import { AsyncCard, ErrorState, PageHeader } from "../components/states";
 import { useRequest } from "../use-request";
 import { useProfile } from "../use-profile";
 import { CoachCard } from "./CoachCard";
+import { EnergyHero } from "./EnergyHero";
 
 const loadDay = (date: string) => getJson(`/api/v1/day/${date}`, daySummarySchema);
 
 function Stat({ value, unit, label }: { value: string; unit?: string; label: string }) {
   return (
     <div>
-      <p className="text-2xl font-semibold tabular-nums">
+      <p className="font-numeric text-4xl leading-none">
         {value}
-        {unit && <span className="ml-1 text-sm font-normal text-muted">{unit}</span>}
+        {unit && <span className="unit ml-1 text-sm">{unit}</span>}
       </p>
-      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1.5 text-xs text-muted">{label}</p>
     </div>
   );
 }
@@ -48,30 +50,21 @@ export function TodayView() {
     <>
       <PageHeader title="Today" subtitle={date ? formatDay(date, date) : undefined} />
       {profile.state.status === "success" && profile.state.data === null && (
-        <p className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-sm">
+        <p className="rise mb-4 flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-accent/30 bg-accent-soft px-5 py-3 text-sm">
           <span>Add your profile to get calorie and macro targets.</span>
-          <Link href="/more" className="inline-flex min-h-11 items-center font-medium text-accent">
+          <Link href="/more" className="inline-flex min-h-11 items-center font-semibold text-accent">
             Set up profile
           </Link>
         </p>
       )}
       {state.status === "error" ? (
-        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <div className="card p-5">
           <ErrorState error={state.error} onRetry={reload} />
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <AsyncCard state={state} title="Nutrition" href="/nutrition" isEmpty={(d: DaySummary) => !d.nutrition.logged} emptyText="No meals logged yet today.">
-            {({ nutrition: n }) => (
-              <div className="grid grid-cols-2 gap-3 @xs:grid-cols-4">
-                <Stat value={fmt(n.totals.kcal, 0)} unit="kcal" label={n.target ? `of ${fmt(n.target.kcal, 0)}` : "eaten"} />
-                <Stat value={fmt(n.totals.proteinG)} unit="g" label="protein" />
-                <Stat value={fmt(n.totals.carbsG)} unit="g" label="carbs" />
-                <Stat value={fmt(n.totals.fatG)} unit="g" label="fat" />
-              </div>
-            )}
-          </AsyncCard>
-          <AsyncCard state={state} title="Training" href="/training" isEmpty={(d: DaySummary) => d.training.sessions === 0} emptyText="No workouts logged yet today.">
+          <EnergyHero n={state.status === "success" ? state.data.nutrition : null} />
+          <AsyncCard state={state} title="Training" hue="var(--color-accent)" index={1} href="/training" isEmpty={(d: DaySummary) => d.training.sessions === 0} emptyText="No workouts logged yet today.">
             {({ training: t }) => (
               <div className="grid grid-cols-2 gap-3">
                 <Stat value={String(t.completedSets)} label="working sets" />
@@ -79,7 +72,7 @@ export function TodayView() {
               </div>
             )}
           </AsyncCard>
-          <AsyncCard state={state} title="Weight" href="/progress" isEmpty={(d: DaySummary) => d.weight.kg === null && d.weight.trendKg === null} emptyText="No weigh-ins this week.">
+          <AsyncCard state={state} title="Weight" hue="var(--color-trend)" index={2} href="/progress" isEmpty={(d: DaySummary) => d.weight.kg === null && d.weight.trendKg === null} emptyText="No weigh-ins this week.">
             {({ weight: w }) => (
               <div className="grid grid-cols-2 gap-3">
                 <Stat {...weight(w.kg)} label="today" />
@@ -87,13 +80,18 @@ export function TodayView() {
               </div>
             )}
           </AsyncCard>
-          <AsyncCard state={state} title="Habits" href="/progress" isEmpty={(d: DaySummary) => d.habits.length === 0} emptyText="No habits set up yet.">
+          <AsyncCard state={state} title="Habits" hue="var(--color-fat)" index={3} className="sm:col-span-2" href="/progress" isEmpty={(d: DaySummary) => d.habits.length === 0} emptyText="No habits set up yet.">
             {({ habits }) => (
-              <ul className="space-y-2 text-sm">
+              <ul className="divide-y divide-line text-sm">
                 {habits.map((h) => (
                   <li key={h.habitId} className="flex min-h-11 items-center justify-between gap-2">
-                    <span className={h.due ? "" : "text-muted"}>{h.name}</span>
-                    <span className={`tabular-nums ${h.complete ? "font-medium text-accent" : "text-muted"}`}>{habitStatus(h)}</span>
+                    <span className={`flex items-center gap-2.5 ${h.due ? "font-medium" : "text-muted"}`}>
+                      <span aria-hidden="true" className={`grid size-5 place-items-center rounded-full border ${h.complete ? "border-accent bg-accent text-on-accent" : "border-line"}`}>
+                        {h.complete && <Check className="size-3.5" strokeWidth={3} />}
+                      </span>
+                      {h.name}
+                    </span>
+                    <span className={`font-mono text-xs ${h.complete ? "font-semibold text-accent" : "text-muted"}`}>{habitStatus(h)}</span>
                   </li>
                 ))}
               </ul>

@@ -47,4 +47,10 @@ export function formatDay(localDate: string, today?: string): string {
 }
 
 /** Compact number for display: up to one decimal, locale grouping. */
-export const fmt = (n: number, decimals = 1): string => n.toLocaleString(undefined, { maximumFractionDigits: decimals });
+const formatters = new Map<number, Intl.NumberFormat>();
+/** A number for display in the device locale, with at most `decimals` places. Formatters are reused (count-ups call this every frame). */
+export function fmt(n: number, decimals = 1): string {
+  let f = formatters.get(decimals);
+  if (!f) formatters.set(decimals, (f = new Intl.NumberFormat(undefined, { maximumFractionDigits: decimals })));
+  return f.format(n);
+}

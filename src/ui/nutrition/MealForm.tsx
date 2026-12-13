@@ -93,7 +93,7 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
             const err = (f: string) => fieldError(`items.${i}.${f}`);
             const implied = macroKcalOf(item);
             return (
-              <div key={i} className="rounded-xl bg-surface-2 p-3">
+              <div key={i} className="rounded-2xl bg-surface-2 p-4">
                 <div className="grid grid-cols-2 gap-3 @lg:grid-cols-[2fr_1fr_1fr_1fr]">
                   <Field id={id(`${i}-name`)} label="Food" error={err("name")} className="col-span-2 @lg:col-span-1">
                     {(p) => <input {...p} aria-invalid={p.invalid} className={inputClass} value={item.name} placeholder="e.g. Oats" onChange={(e) => setItem(i, { name: e.target.value })} />}

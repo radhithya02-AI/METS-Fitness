@@ -1,42 +1,264 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ink: #14171c;
-  --color-muted: #5d6573;
-  --color-line: #e3e6eb;
-  --color-surface: #ffffff;
-  --color-surface-2: #f2f4f7;
-  --color-canvas: #f7f8fa;
-  --color-accent: #0f7b5f;
-  --color-accent-soft: #e2f3ed;
-  --color-danger: #b42318;
+/*
+ * METS design system: "kinetic night". Dark-first, one electric accent (volt) for actions, and one hue per
+ * metric so a number is recognisable before it is read. Light mode keeps the same roles with darker hues.
+ * Fonts (Archivo with its width axis, JetBrains Mono) are self-hosted and preloaded by next/font in layout.tsx.
+ */
+
+/* The raw metric palette, at full strength in both schemes. The 3D scene lights these itself. */
+:root {
+  --vivid-kcal: #ff7442;
+  --vivid-protein: #ff5c8a;
+  --vivid-carbs: #ffc53d;
+  --vivid-fat: #9d8bff;
+  --vivid-spark: #c6ff3d;
+  /* How bright the 3D core's body is: a dark scene wants a dim glass, a light one a pale glass. */
+  --core-body: 0.4;
 }
 
-@media (prefers-color-scheme: dark) {
+/* static: every token is emitted, since metric hues are also read by name from TS (hueColor) and the 3D scene. */
+@theme static {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --text-2xs: 0.6875rem;
+
+  --color-ink: #f3f4ef;
+  --color-muted: #959ba7;
+  --color-line: #262a31;
+  --color-surface: #111317;
+  --color-surface-2: #1b1e24;
+  --color-canvas: #08090b;
+  /* Accent for text, strokes and fills; text on an accent fill uses on-accent. */
+  --color-accent: #c6ff3d;
+  --color-on-accent: #0a0c05;
+  --color-accent-soft: #c6ff3d1f;
+  --color-danger: #ff6b5e;
+  /* One hue per metric, shared by bars, chips and charts. Dark mode uses the raw palette as is. */
+  --color-kcal: var(--vivid-kcal);
+  --color-protein: var(--vivid-protein);
+  --color-carbs: var(--vivid-carbs);
+  --color-fat: var(--vivid-fat);
+  --color-trend: #3fd8ff;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-color-scheme: light) {
   :root {
-    --color-ink: #eef0f3;
-    --color-muted: #9aa3b2;
-    --color-line: #2a2f37;
-    --color-surface: #16191e;
-    --color-surface-2: #20242b;
-    --color-canvas: #0f1114;
-    --color-accent: #4cc39d;
-    --color-accent-soft: #143328;
-    --color-danger: #f97066;
+    --color-ink: #0d0f12;
+    --color-muted: #5a606c;
+    --color-line: #dedbd1;
+    --color-surface: #ffffff;
+    --color-surface-2: #eeece5;
+    --color-canvas: #f4f2ec;
+    --color-accent: #3b6a00;
+    --color-on-accent: #ffffff;
+    --color-accent-soft: #e4f4c6;
+    --color-danger: #c4291c;
+    /* Darker metric hues so text and thin bars keep their contrast on white. */
+    --color-kcal: #d94b12;
+    --color-protein: #c81e5a;
+    --color-carbs: #a86b00;
+    --color-fat: #5a48d6;
+    --color-trend: #0a7ea4;
+    --vivid-spark: #6fa800;
+    --core-body: 0.75;
   }
 }
 
+html {
+  color-scheme: dark light;
+}
+
 body {
-  @apply bg-canvas text-ink antialiased;
+  @apply bg-canvas font-sans text-ink antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* A faint volt and cyan glow behind everything, on its own fixed layer so scrolling never repaints it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 70%),
+    radial-gradient(40rem 26rem at -10% 10%, color-mix(in oklab, var(--color-trend) 7%, transparent), transparent 70%);
 }
 
 :focus-visible {
   @apply outline-2 outline-offset-2 outline-accent;
 }
 
-/* Height of the phone tab bar; sticky form actions sit on top of it. */
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Expanded display type for page titles, condensed for big numbers: one variable font, two voices. */
+@utility font-display {
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+@utility font-numeric {
+  font-variation-settings: "wdth" 82;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+/* A unit beside a big number: back to normal width and weight so "kcal left" reads as words. */
+@utility unit {
+  font-variation-settings: "wdth" 100;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+/* Small uppercase mono labels: units, dates, section eyebrows. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* The one card surface. A hairline that brightens at the top edge reads as a lit, slightly raised slab. */
+@utility card {
+  position: relative;
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 16%, transparent), var(--color-line) 40%) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 0 0 color-mix(in oklab, var(--color-ink) 4%, transparent) inset, 0 20px 40px -24px rgb(0 0 0 / 0.5);
+}
+
+/* Loading placeholder. The sheen is a transformed layer, so it animates on the compositor without repainting. */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--color-surface-2);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--color-ink) 7%, transparent) 50%, transparent 70%);
+  }
+}
+
+/* Soft light under the 3D core. A wide gradient is already soft, so no blur filter. */
+.core-glow {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-kcal) 30%, transparent), color-mix(in oklab, var(--color-accent) 8%, transparent) 55%, transparent 85%);
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes reveal-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* Motion only for people who haven't asked for less. Everything below is decoration; layout never depends on it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrance: elements with .rise stagger by their --i. */
+  .rise {
+    animation: rise 0.7s var(--ease-out-expo) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  .core-glow {
+    animation: breathe 5s ease-in-out infinite;
+  }
+  .skeleton::after {
+    animation: shimmer 1.4s linear infinite;
+  }
+  .grow-x {
+    transform-origin: left;
+    animation: grow-x 1.1s var(--ease-out-expo) both;
+    animation-delay: calc(150ms + var(--i, 0) * 70ms);
+  }
+  .reveal-x {
+    animation: reveal-x 1.4s var(--ease-out-expo) both 0.2s;
+  }
+  /* List items further down fade in as they scroll into view. */
+  @supports (animation-timeline: view()) {
+    .scroll-in {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* Cards with .lift follow the pointer with a soft spotlight (see Spotlight.tsx) and rise a little on hover. */
+@property --mx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --my {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@media (hover: hover) and (pointer: fine) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lift {
+      transition: transform 0.4s var(--ease-out-expo);
+    }
+    .lift:hover {
+      transform: translateY(-2px);
+    }
+  }
+  .lift::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(22rem circle at var(--mx) var(--my), color-mix(in oklab, var(--color-accent) 7%, transparent), transparent 60%);
+  }
+  .lift:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Height of the phone tab bar (a floating pill); sticky form actions sit on top of it. */
 :root {
-  --tabbar: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+  --tabbar: calc(5.375rem + env(safe-area-inset-bottom));
 }
 
 @media (width < 40rem) {

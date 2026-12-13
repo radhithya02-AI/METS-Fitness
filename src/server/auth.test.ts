@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createRepositories } from "@/data/repositories";
+import type { Database } from "@/data/repository";
+import * as tables from "@/data/tables";
 import { testDb } from "@/test/db";
-import { meal } from "@/test/fixtures";
+import { habit, meal, profile, weight } from "@/test/fixtures";
 import { createApi } from "./api";
 import { createAuth, sessionAuth, type Auth } from "./auth";
 
 const ORIGIN = "http://test";
 let auth: Auth;
 let api: ReturnType<typeof createApi>;
+let db: Database;
 
 beforeEach(async () => {
-  const db = await testDb();
+  db = await testDb();
   auth = createAuth(db, { secret: "test-secret-that-is-at-least-32-chars", baseURL: ORIGIN });
   api = createApi({ repos: createRepositories(db), authenticate: sessionAuth(auth), now: () => new Date("2026-12-12T06:00:00Z") });
 });
@@ -90,3 +93,34 @@ describe("sign-in", () => {
     expect(statuses[5]).toBe(429);
   });
 });
+
+/** Rows per entity table, soft-deleted included. */
+const counts = async () =>
+  Object.fromEntries(await Promise.all(Object.entries(tables).map(async ([name, t]) => [name, (await db.select().from(t)).length] as const)));
+
+describe("account deletion", () => {
+  const create = (cookie: string, path: string, body: unknown) =>
+    new Request(`${ORIGIN}/api/v1/${path}`, { method: "POST", headers: { cookie }, body: JSON.stringify(body) });
+
+  it("needs the password, then removes the account, its session and every record it owns", async () => {
+    const cookie = cookieFrom(await signUp());
+    const other = cookieFrom(await signUp("other@example.com"));
+    const h = habit();
+    for (const [path, body] of [["profile", profile()], ["meals", meal()], ["weights", weight("2026-12-12", 80)], ["habits", h]] as const) {
+      expect((await api.create(create(cookie, path, body), path)).status).toBe(201);
+    }
+    expect((await api.create(create(other, "meals", meal()), "meals")).status).toBe(201);
+    expect(await counts()).toMatchObject({ profiles: 1, meals: 2, weights: 1, habits: 1 });
+
+    expect((await post("/delete-user", {}, { cookie })).status).toBe(400);
+    expect((await post("/delete-user", { password: "" }, { cookie })).status).toBe(400);
+    expect((await post("/delete-user", { password: "wrong password!!" }, { cookie })).status).toBe(400);
+    expect((await post("/delete-user", { password: "correct horse battery" }, { cookie })).status).toBe(200);
+
+    expect(await counts()).toMatchObject({ profiles: 0, meals: 1, weights: 0, habits: 0 });
+    expect((await sessionAuth(auth)(withCookie(cookie))).ok).toBe(false);
+    expect((await post("/sign-in/email", { email: "adhi@example.com", password: "correct horse battery" })).status).toBe(401);
+    expect((await api.list(withCookie(other), "meals")).status).toBe(200);
+  });
+});
+

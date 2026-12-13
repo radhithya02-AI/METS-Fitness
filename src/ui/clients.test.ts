@@ -52,6 +52,9 @@ describe("authClient", () => {
     expect(f.mock.calls[1]![0]).toBe("/api/auth/sign-up/email");
     await a.signOut();
     expect(f.mock.calls[2]![0]).toBe("/api/auth/sign-out");
+    await a.deleteAccount("pw");
+    expect(f.mock.calls[3]).toEqual(["/api/auth/delete-user", expect.objectContaining({ body: JSON.stringify({ password: "pw" }) })]);
+    expect(await authClient(reply(500, {}) as unknown as typeof fetch).deleteAccount("pw")).toMatchObject({ error: { message: "Couldn't delete the account. Sign in again and retry." } });
   });
 
   it("explains failures in plain words", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { CoachAssist } from "@/domain/assist";
 import { assist } from "../api-client";
@@ -23,8 +24,11 @@ export function CoachCard({ date }: { date: string }) {
   }
 
   return (
-    <section className="@container rounded-2xl border border-line bg-surface p-4 sm:col-span-2 sm:p-5 xl:col-span-4" aria-busy={state.status === "loading"}>
-      <h2 className="mb-3 text-sm font-medium text-muted">Coach</h2>
+    <section className="card rise @container p-5 [--i:4] sm:col-span-2 xl:col-span-4" aria-busy={state.status === "loading"}>
+      <h2 className="eyebrow mb-4 flex items-center gap-2">
+        <Sparkles aria-hidden="true" className="size-3.5 text-accent" />
+        Coach
+      </h2>
       {ai.status === "loading" ? (
         <Skeleton />
       ) : ai.status === "success" && !ai.data.coach ? (
@@ -55,7 +59,7 @@ export function CoachCard({ date }: { date: string }) {
                 <p className="text-sm leading-relaxed">{state.data.message}</p>
                 <ul className="mt-3 flex flex-wrap gap-2 text-xs text-muted" aria-label="Based on">
                   {state.data.facts.map((f) => (
-                    <li key={f.id} className="rounded-full bg-surface-2 px-2.5 py-1">
+                    <li key={f.id} className="rounded-full border border-line bg-surface-2 px-3 py-1 font-mono">
                       {f.label}: {fmt(f.value)} {f.unit}
                     </li>
                   ))}

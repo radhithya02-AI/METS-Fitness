@@ -24,7 +24,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex justify-between gap-3 py-1.5 text-sm">
       <dt className="text-muted">{label}</dt>
-      <dd className={`tabular-nums ${strong ? "font-semibold" : ""}`}>{value}</dd>
+      <dd className={`text-right tabular-nums ${strong ? "font-bold text-accent" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
     <Card title="Energy and targets">
       <div className="grid gap-6 @2xl:grid-cols-2">
         <div>
-          <h3 className="mb-1 text-sm font-medium">Estimate</h3>
+          <h3 className="eyebrow mb-2">Estimate</h3>
           {latestWeight ? (
             <p className="mb-2 text-xs text-muted">
               Using your weigh-in of {fmt(displayWeight(latestWeight.kg, units).value)} {displayWeight(latestWeight.kg, units).unit} on {formatDay(latestWeight.localDate, today)}.
@@ -93,7 +93,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
         </div>
 
         <div>
-          <h3 className="mb-1 text-sm font-medium">Your targets</h3>
+          <h3 className="eyebrow mb-2">Your targets</h3>
           {current ? (
             <dl className="divide-y divide-line">
               <Row label="Calories" value={`${fmt(current.kcal, 0)} kcal`} strong />

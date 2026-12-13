@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState } from "react";
 import type { Stored } from "@/domain/entities";
 import { habitDays, habitUnit, isDueOn } from "@/domain/habit";
@@ -25,7 +26,7 @@ function HabitForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () =>
   return (
     <form
       noValidate
-      className="space-y-3 rounded-xl bg-surface-2 p-3"
+      className="space-y-3 rounded-2xl bg-surface-2 p-4"
       onSubmit={async (e) => {
         e.preventDefault();
         if ((await save(draftToHabit(d))).ok) onSaved();
@@ -115,7 +116,7 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-medium">{habit.name}</p>
+          <p className="font-semibold">{habit.name}</p>
           <p className="text-xs text-muted">
             {habit.kind === "check" ? "Done / not done" : `Target ${fmt(habit.target ?? 0)} ${habitUnit(habit)}`}
             {!isDueOn(habit, date) && " · not scheduled this day"}
@@ -123,7 +124,7 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
         </div>
         {habit.kind === "check" ? (
           <Button variant={log?.value === 1 ? "primary" : "secondary"} aria-pressed={log?.value === 1} disabled={logSave.saving} onClick={() => record(log?.value === 1 ? 0 : 1)}>
-            {log?.value === 1 ? "Done ✓" : "Mark done"}
+            {log?.value === 1 ? <><Check aria-hidden="true" className="size-4" strokeWidth={3} /> Done</> : "Mark done"}
           </Button>
         ) : (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = num(value); if (v !== undefined) void record(v); }}>
@@ -140,7 +141,7 @@ function HabitRow({ habit, logs, date, onLogged, onArchived }: { habit: Stored<"
             <li
               key={d.localDate}
               title={`${formatDay(d.localDate, date)}: ${d.complete ? "done" : d.due ? "not done" : "not scheduled"}`}
-              className={`h-2 flex-1 rounded-full ${d.complete ? "bg-accent" : d.due ? "bg-line" : "bg-surface-2"}`}
+              className={`h-2.5 flex-1 rounded-full ${d.complete ? "bg-accent shadow-[0_0_10px_-2px_var(--color-accent)]" : d.due ? "bg-line" : "bg-surface-2"}`}
             />
           ))}
         </ol>
@@ -173,7 +174,7 @@ export function HabitsSection({ today }: { today: string }) {
       {failed?.state.status === "error" ? (
         <ErrorState error={failed.state.error} onRetry={failed.reload} />
       ) : habits.state.status !== "success" || logs.state.status !== "success" ? (
-        <div className="h-24 animate-pulse rounded-xl bg-surface-2" aria-busy="true" aria-label="Loading habits" />
+        <div className="h-24 skeleton" aria-busy="true" aria-label="Loading habits" />
       ) : active.length === 0 ? (
         <EmptyState>No habits yet. Add one to track it daily.</EmptyState>
       ) : (

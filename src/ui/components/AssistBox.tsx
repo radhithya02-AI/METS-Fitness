@@ -39,7 +39,7 @@ export function AssistBox<T>({ id, label, placeholder, run, onResult, note }: Pr
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-dashed border-line p-3">
+    <div className="space-y-2 rounded-2xl border border-dashed border-line p-4">
       <Field id={id} label={label} hint="Fills the form below for you to check. Nothing is saved until you press Save.">
         {(p) => (
           <textarea

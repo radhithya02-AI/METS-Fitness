@@ -3,11 +3,15 @@
 import { useState } from "react";
 import type { AppError } from "@/domain/result";
 import { Button, Field, FormMessages, inputClass } from "../components/form";
+import { Logo } from "../components/Logo";
+import { MACROS } from "../macros";
+import { EnergyCore } from "../three/EnergyCore";
 import { authClient, safeNext } from "./auth-client";
 
 const auth = authClient();
 
-
+/** Demo rings for the welcome screen: decoration only, no user data. */
+const DEMO = [0.82, 0.68, 0.55, 0.4].map((progress, i) => ({ progress, hue: MACROS[i]!.hue }));
 
 export function SignInView() {
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
@@ -32,9 +36,14 @@ export function SignInView() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <div className="mx-auto max-w-sm pt-6 sm:pt-16">
-      <h1 className="text-2xl font-semibold tracking-tight">{signUp ? "Create your account" : "Sign in to METS"}</h1>
-      <p className="mt-1 text-sm text-muted">{signUp ? "Your logs stay private to your account." : "Welcome back."}</p>
+    <div className="mx-auto grid min-h-dvh max-w-5xl items-center gap-2 py-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
+      <div className="rise relative mx-auto w-full max-w-[15rem] lg:max-w-md">
+        <EnergyCore rings={DEMO} energy={0.7} />
+      </div>
+      <div className="card rise mx-auto w-full max-w-sm p-6 [--i:1] sm:p-8">
+      <Logo wordmark="always" className="mb-6 flex" />
+      <h1 className="font-display text-3xl leading-tight">{signUp ? "Create your account" : "Welcome back"}</h1>
+      <p className="mt-2 text-sm text-muted">{signUp ? "Your logs stay private to your account." : "Sign in to pick up where you left off."}</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         {signUp && (
           <Field id="name" label="Name">
@@ -57,6 +66,7 @@ export function SignInView() {
       <Button variant="ghost" className="mt-3 w-full" onClick={() => { setMode(signUp ? "signIn" : "signUp"); setError(null); }}>
         {signUp ? "I already have an account" : "New here? Create an account"}
       </Button>
+      </div>
     </div>
   );
 }

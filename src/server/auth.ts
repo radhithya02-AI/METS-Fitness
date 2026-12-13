@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import * as authTables from "@/data/auth-tables";
 import type { Database } from "@/data/repository";
@@ -32,6 +33,17 @@ export function createAuth(db: Database, { ipHeader = "x-forwarded-for", ...conf
     basePath: "/api/auth",
     database: drizzleAdapter(db, { provider: "pg", schema: authTables }),
     emailAndPassword: { enabled: true, minPasswordLength: 10, maxPasswordLength: 128, autoSignIn: true },
+    // POST /api/auth/delete-user. Every record the account owns goes with it through ON DELETE CASCADE (migration 0002).
+    user: { deleteUser: { enabled: true } },
+    hooks: {
+      // Better Auth would accept a recent session alone; deleting everything should always take the password.
+      before: createAuthMiddleware(async (ctx) => {
+        // Same truthiness test Better Auth uses to choose its password branch, so "" can't slip past to the session-only path.
+        if (ctx.path === "/delete-user" && !ctx.body?.password) {
+          throw new APIError("BAD_REQUEST", { code: "PASSWORD_REQUIRED", message: "Enter your password to delete your account." });
+        }
+      }),
+    },
     // No cookie cache: every request checks the session table, so a sign-out revokes the cookie at once.
     session: { expiresIn: 30 * DAY_S, updateAge: DAY_S },
     rateLimit: {
@@ -39,7 +51,8 @@ export function createAuth(db: Database, { ipHeader = "x-forwarded-for", ...conf
       storage: "database",
       window: MINUTE_S,
       max: 100,
-      customRules: { "/sign-in/email": { window: MINUTE_S, max: 5 }, "/sign-up/email": { window: MINUTE_S, max: 5 } },
+      // delete-user checks a password too, so it gets the sign-in limit; otherwise a session could guess faster.
+      customRules: { "/sign-in/email": { window: MINUTE_S, max: 5 }, "/sign-up/email": { window: MINUTE_S, max: 5 }, "/delete-user": { window: MINUTE_S, max: 5 } },
     },
     // Explicit so tests run the same origin (CSRF) check as production; Better Auth skips it under test runners by default.
     advanced: { database: { generateId: "uuid" }, disableOriginCheck: false, ipAddress: { ipAddressHeaders: [ipHeader] } },

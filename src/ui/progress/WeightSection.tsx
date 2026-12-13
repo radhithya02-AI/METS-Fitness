@@ -8,6 +8,7 @@ import { displayWeight, unitLabels, type UnitSystem } from "@/domain/units";
 import { trendChangeKg, weightSeries } from "@/domain/weight";
 import { api } from "../api-client";
 import { Button, Card, DeleteButton, Field, FormMessages, inputClass } from "../components/form";
+import { HueDot } from "../components/metric";
 import { EmptyState, ErrorState } from "../components/states";
 import { fmt, formatDay, nowTime } from "../forms";
 import { useRequest } from "../use-request";
@@ -31,7 +32,7 @@ function WeightForm({ draft: initial, version, today, units, onSaved, onCancel }
   return (
     <form
       noValidate
-      className="space-y-3 rounded-xl bg-surface-2 p-3"
+      className="space-y-3 rounded-2xl bg-surface-2 p-4"
       onSubmit={async (e) => {
         e.preventDefault();
         const r = await save(draftToWeight(d, units), version);
@@ -137,28 +138,33 @@ export function WeightSection({ today, units }: { today: string; units: UnitSyst
         {weights.state.status === "error" ? (
           <ErrorState error={weights.state.error} onRetry={weights.reload} />
         ) : weights.state.status === "loading" ? (
-          <div className="h-44 animate-pulse rounded-xl bg-surface-2" aria-busy="true" aria-label="Loading weights" />
+          <div className="h-44 skeleton" aria-busy="true" aria-label="Loading weights" />
         ) : series.length === 0 ? (
           <EmptyState>No weigh-ins in this range yet.</EmptyState>
         ) : (
           <>
-            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              <p>
-                <span className="text-muted">Trend </span>
-                <span className="font-semibold tabular-nums">
-                  {fmt(displayWeight(series.at(-1)!.trendKg, units).value)} {unitLabels(units).weight}
-                </span>
-              </p>
+            <dl className="flex flex-wrap gap-x-10 gap-y-3">
+              <div>
+                <dt className="eyebrow flex items-center gap-1.5">
+                  <HueDot color="var(--color-trend)" />
+                  7-day trend
+                </dt>
+                <dd className="font-numeric mt-1 text-4xl">
+                  {fmt(displayWeight(series.at(-1)!.trendKg, units).value)}
+                  <span className="unit ml-1 text-sm">{unitLabels(units).weight}</span>
+                </dd>
+              </div>
               {change !== null && (
-                <p>
-                  <span className="text-muted">Change </span>
-                  <span className="font-semibold tabular-nums">
-                    {change > 0 ? "+" : ""}
-                    {fmt(displayWeight(change, units).value)} {unitLabels(units).weight}
-                  </span>
-                </p>
+                <div>
+                  <dt className="eyebrow">Change</dt>
+                  <dd className="font-numeric mt-1 text-4xl">
+                    {change > 0 ? "+" : change < 0 ? "−" : ""}
+                    {fmt(Math.abs(displayWeight(change, units).value))}
+                    <span className="unit ml-1 text-sm">{unitLabels(units).weight}</span>
+                  </dd>
+                </div>
               )}
-            </div>
+            </dl>
             <WeightChart series={series} to={today} units={units} />
             <ul className="divide-y divide-line">
               {(showAll ? inRange : inRange.slice(0, RECENT)).map((w) => (

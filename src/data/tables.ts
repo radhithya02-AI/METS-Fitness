@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { date, index, integer, jsonb, pgTable, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth-tables";
 
 /**
  * Every entity table has the same shape: indexed columns for ownership, day and concurrency,
@@ -7,7 +8,8 @@ import { date, index, integer, jsonb, pgTable, timestamp, uniqueIndex, uuid } fr
  */
 const recordColumns = () => ({
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull(),
+  /** Deleting the account deletes every record it owns, in the same statement. */
+  userId: uuid("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   localDate: date("local_date", { mode: "string" }),
   /** Owning record for child rows, e.g. the habit a habit log belongs to. */
   parentId: uuid("parent_id"),

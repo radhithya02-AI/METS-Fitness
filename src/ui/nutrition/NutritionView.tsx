@@ -9,7 +9,9 @@ import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
 import { Button, Card, DeleteButton, FormMessages } from "../components/form";
 import { EmptyState, ErrorState, PageHeader, PageLoading } from "../components/states";
-import { fmt, nowTime } from "../forms";
+import { fmt, nowTime, timeOf } from "../forms";
+import { HueDot, Meter } from "../components/metric";
+import { hueColor, MACROS, progressOf } from "../macros";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
 import { useProfile } from "../use-profile";
@@ -21,22 +23,25 @@ const loadTargets = () => api.targets.list();
 
 type Editing = { draft: MealDraft; version?: number } | null;
 
-function MacroBar({ label, value, target, unit }: { label: string; value: number; target?: number; unit: string }) {
-  const pct = target ? Math.min(100, (value / target) * 100) : 0;
+function MacroBar({ m, value, target, index }: { m: (typeof MACROS)[number]; value: number; target?: number; index: number }) {
   const over = target !== undefined && value > target;
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="tabular-nums text-muted">
-          <span className="text-ink">{fmt(value, 0)}</span>
-          {target !== undefined && ` / ${fmt(target, 0)}`} {unit}
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="eyebrow flex items-center gap-1.5">
+          <HueDot color={hueColor(m.hue)} />
+          {m.label}
+        </span>
+        <span className="font-numeric text-xl">
+          <span className={over ? "text-danger" : ""}>{fmt(value, 0)}</span>
+          <span className="unit ml-1 text-xs">
+            {target !== undefined && `/ ${fmt(target, 0)} `}
+            {m.unit}
+          </span>
         </span>
       </div>
       {target !== undefined && (
-        <div className="mt-1 h-2 rounded-full bg-surface-2" role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={target}>
-          <div className={`h-2 rounded-full ${over ? "bg-danger" : "bg-accent"}`} style={{ width: `${pct}%` }} />
-        </div>
+        <Meter className="mt-2 h-2" share={progressOf(value, target)} color={over ? "var(--color-danger)" : hueColor(m.hue)} index={index} label={{ name: m.label, value, max: target }} />
       )}
     </div>
   );
@@ -44,11 +49,10 @@ function MacroBar({ label, value, target, unit }: { label: string; value: number
 
 function Totals({ totals, target }: { totals: MacroTotals; target: MacroTotals | null }) {
   return (
-    <div className="grid gap-4 @md:grid-cols-2">
-      <MacroBar label="Calories" value={totals.kcal} target={target?.kcal} unit="kcal" />
-      <MacroBar label="Protein" value={totals.proteinG} target={target?.proteinG} unit="g" />
-      <MacroBar label="Carbs" value={totals.carbsG} target={target?.carbsG} unit="g" />
-      <MacroBar label="Fat" value={totals.fatG} target={target?.fatG} unit="g" />
+    <div className="grid gap-5 @md:grid-cols-2 lg:@md:grid-cols-1">
+      {MACROS.map((m, i) => (
+        <MacroBar key={m.key} m={m} index={i} value={totals[m.key]} target={target?.[m.key]} />
+      ))}
     </div>
   );
 }
@@ -57,20 +61,31 @@ function MealCard({ meal, onEdit, onDeleted }: { meal: Stored<"meals">; onEdit: 
   const { remove, saving, error } = useSave("meals");
   const t = sumMacros(meal.items);
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold capitalize">{meal.mealType}</h3>
-        <p className="text-sm tabular-nums text-muted">
-          {fmt(t.kcal, 0)} kcal · P {fmt(t.proteinG)} · C {fmt(t.carbsG)} · F {fmt(t.fatG)}
+    <li className="card lift scroll-in p-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div>
+          <h3 className="font-display text-xl capitalize">{meal.mealType}</h3>
+          <p className="eyebrow mt-1">{timeOf(meal.occurredAt)}</p>
+        </div>
+        <p className="font-numeric text-3xl leading-none">
+          {fmt(t.kcal, 0)}
+          <span className="unit ml-1 text-xs">kcal</span>
         </p>
       </div>
-      <ul className="mt-2 space-y-1 text-sm">
+      <ul className="mt-3 flex flex-wrap gap-1.5 font-mono text-2xs" aria-label="Macros">
+        {MACROS.slice(1).map((m) => (
+          <li key={m.key} className="rounded-full border border-line px-2.5 py-1" style={{ color: hueColor(m.hue) }}>
+            {m.label[0]} {fmt(t[m.key])}g
+          </li>
+        ))}
+      </ul>
+      <ul className="mt-4 divide-y divide-line text-sm">
         {meal.items.map((i, n) => (
-          <li key={n} className="flex justify-between gap-2">
+          <li key={n} className="flex justify-between gap-2 py-2">
             <span>
               {i.name} <span className="text-muted">· {fmt(i.quantity)} {i.unit}</span>
             </span>
-            <span className="tabular-nums text-muted">{i.kcal} kcal</span>
+            <span className="font-mono text-xs text-muted">{i.kcal} kcal</span>
           </li>
         ))}
       </ul>
@@ -134,7 +149,7 @@ export function NutritionView() {
               <ErrorState error={meals.state.error} onRetry={meals.reload} />
             </Card>
           ) : meals.state.status === "loading" ? (
-            <div className="h-28 animate-pulse rounded-2xl bg-surface-2" aria-busy="true" aria-label="Loading meals" />
+            <div className="h-28 skeleton rounded-3xl" aria-busy="true" aria-label="Loading meals" />
           ) : meals.state.data.length === 0 ? (
             <EmptyState>No meals logged for this day.</EmptyState>
           ) : (
@@ -147,14 +162,14 @@ export function NutritionView() {
             </ul>
           )}
         </div>
-        <Card title="Day total" className={`lg:sticky lg:top-6 ${editing ? "" : "order-first lg:order-none"}`}>
+        <Card title="Day total" className={`lg:sticky lg:top-10 ${editing ? "" : "order-first lg:order-none"}`}>
           {meals.state.status === "success" ? (
             <>
               <Totals totals={sumMacros(meals.state.data.flatMap((m) => m.items))} target={target} />
               {!target && targets.state.status === "success" && <p className="mt-3 text-sm text-muted">Set targets under More to compare against a goal.</p>}
             </>
           ) : (
-            <div className="h-24 animate-pulse rounded-xl bg-surface-2" />
+            <div className="h-24 skeleton" />
           )}
         </Card>
       </div>

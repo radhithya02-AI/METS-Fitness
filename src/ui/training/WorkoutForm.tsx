@@ -41,7 +41,7 @@ function NewExercise({ onCreated }: { onCreated: (e: Stored<"exercises">) => voi
     }
   }
   return (
-    <div className="rounded-xl border border-dashed border-line p-3">
+    <div className="rounded-2xl border border-dashed border-line p-4">
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <Field id="ex-new-name" label="New exercise" error={fieldError("name")}>
           {(p) => <input {...p} aria-invalid={p.invalid} className={inputClass} placeholder="e.g. Back squat" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => {
@@ -172,7 +172,7 @@ export function WorkoutForm({ draft: initial, version, today, units, exercises, 
 
         <ol className="space-y-3">
           {d.exercises.map((ex, i) => (
-            <li key={i} className="@container rounded-xl bg-surface-2 p-3">
+            <li key={i} className="@container rounded-2xl bg-surface-2 p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="font-medium">
                   {byId.get(ex.exerciseId)?.name ?? "Deleted exercise"} <span className="text-xs font-normal capitalize text-muted">{ex.exerciseKind}</span>

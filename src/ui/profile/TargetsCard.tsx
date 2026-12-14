@@ -9,6 +9,21 @@ import { displayWeight, unitLabels, weightToKg } from "@/domain/units";
 import { Button, Card, Field, FormMessages, inputClass } from "../components/form";
 import { fmt, formatDay, macroKcalOf, num } from "../forms";
 import { useSave } from "../use-save";
+import { measuredTdee } from "@/domain/coaching/adaptive";
+import { ok, type Result } from "@/domain/result";
+import { addDays } from "@/domain/time";
+import { api } from "../api-client";
+import { useRequest } from "../use-request";
+
+type Logs = { meals: Stored<"meals">[]; weights: Stored<"weights">[] };
+/** 28 days of meals and weigh-ins for the measured TDEE. */
+async function loadLogs(today: string): Promise<Result<Logs>> {
+  const range = { from: addDays(today, -27), to: today };
+  const [meals, weights] = await Promise.all([api.meals.list(range), api.weights.list(range)]);
+  if (!meals.ok) return meals;
+  if (!weights.ok) return weights;
+  return ok({ meals: meals.value, weights: weights.value });
+}
 import { draftToTarget, EMPTY_TARGET, targetToDraft, type TargetDraft } from "./profile-draft";
 
 type Props = {
@@ -47,6 +62,8 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
   const [manual, setManual] = useState<TargetDraft | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
   const { save, saving, error, fieldError } = useSave("targets");
+  const logs = useRequest(today, loadLogs);
+  const measured = logs.state.status === "success" ? measuredTdee(logs.state.data.meals, logs.state.data.weights, today) : null;
 
   const estimate = weightKg !== undefined && weightKg >= 25 ? energyEstimate(profile, weightKg, today) : null;
   const plan = estimate && targetPlan(profile, weightKg!, today);
@@ -104,6 +121,28 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
             <Button variant="primary" className="mt-3" disabled={saving} onClick={() => apply(targetToDraft(suggested), "computed")}>
               Use suggested targets
             </Button>
+          )}
+          {estimate && weightKg !== undefined && (
+            <div className="mt-5 rounded-2xl border border-trend/30 bg-surface-2/40 p-4">
+              <h3 className="eyebrow mb-2">Measured from your logs</h3>
+              {measured ? (
+                <>
+                  <p className="font-numeric text-3xl leading-none">
+                    {fmt(measured.kcal, 0)}
+                    <span className="unit ml-1 text-sm">kcal/day</span>
+                  </p>
+                  <p className="mt-2 text-xs text-muted">
+                    You ate {fmt(measured.avgIntakeKcal, 0)} kcal on average over {measured.loggedDays} logged days while your weight moved {measured.kgPerWeek > 0 ? "+" : ""}
+                    {fmt(displayWeight(Math.abs(measured.kgPerWeek), units).value * Math.sign(measured.kgPerWeek), 2)} {unitLabels(units).weight}/week. That&apos;s {fmt(Math.abs(measured.kcal - estimate.tdeeKcal), 0)} kcal {measured.kcal >= estimate.tdeeKcal ? "above" : "below"} the formula ({measured.confidence} confidence).
+                  </p>
+                  <Button className="mt-3" disabled={saving} onClick={() => apply(targetToDraft(suggestTargets(profile, weightKg, today, measured.kcal)), "computed")}>
+                    Use targets from measured TDEE ({fmt(suggestTargets(profile, weightKg, today, measured.kcal).kcal, 0)} kcal)
+                  </Button>
+                </>
+              ) : (
+                <p className="text-xs text-muted">Log meals on 10 days and weigh in across 10 days, and METS measures your real energy use. Formulas are often 10-20% off for an individual.</p>
+              )}
+            </div>
           )}
         </div>
 

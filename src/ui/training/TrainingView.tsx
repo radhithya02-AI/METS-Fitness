@@ -22,7 +22,7 @@ import { WorkoutForm } from "./WorkoutForm";
 import { ActivePlanCard } from "./ActivePlanCard";
 import { PlanEditor } from "./PlanEditor";
 import { SplitFlow } from "./SplitFlow";
-import { defaultPrefs, ensureExercises, sessionDraft } from "./plan-session";
+import { defaultPrefs, ensureExercises, progressionFor, sessionDraft } from "./plan-session";
 
 const loadWorkouts = (date: string) => api.workouts.list({ from: date, to: date });
 const loadExercises = () => api.exercises.list();
@@ -130,6 +130,8 @@ export function TrainingView() {
   const catalog = [...loaded, ...added.filter((a) => !loaded.some((e) => e.id === a.id))];
   const plan = plans.state.status === "success" ? activePlan(plans.state.data) : null;
   const goal = profile.state.status === "success" ? profile.state.data?.goal : undefined;
+  const recentWorkouts = recent.state.status === "success" ? recent.state.data : [];
+  const progression = plan ? progressionFor(plan, catalog, recentWorkouts) : new Map();
   const onPlanSaved = () => {
     setMode("view");
     plans.reload();
@@ -144,7 +146,7 @@ export function TrainingView() {
     setAdded((prev) => [...prev, ...r.value.created]);
     if (r.value.created.length) exercises.reload();
     setWarnings([]);
-    setEditing({ draft: sessionDraft(day, r.value.ids, date!, nowTime()) });
+    setEditing({ draft: sessionDraft(day, r.value.ids, date!, nowTime(), progression, units) });
   }
 
   if (mode === "choose") {
@@ -176,7 +178,7 @@ export function TrainingView() {
         ) : plans.state.status !== "success" ? (
           <div className="h-48 skeleton rounded-3xl" aria-busy="true" aria-label="Loading your plan" />
         ) : plan ? (
-          <ActivePlanCard plan={plan} date={date} today={today} workouts={recent.state.status === "success" ? recent.state.data : []} starting={starting || !ready} onStart={start} onEdit={() => setMode("edit")} onChange={() => setMode("choose")} />
+          <ActivePlanCard plan={plan} date={date} today={today} workouts={recentWorkouts} progression={progression} units={units} starting={starting || !ready} onStart={start} onEdit={() => setMode("edit")} onChange={() => setMode("choose")} />
         ) : (
           <SplitTeaser goal={goal} onChoose={() => setMode("choose")} />
         )}

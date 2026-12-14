@@ -16,10 +16,15 @@ import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
 import { useProfile } from "../use-profile";
 import { MealForm } from "./MealForm";
-import { MEAL_TYPES, mealToDraft, newMealDraft, type MealDraft } from "./meal-draft";
+import { MEAL_TYPES, mealToDraft, newMealDraft, withCalculatedItems, type MealDraft } from "./meal-draft";
+import { GapCloser } from "./GapCloser";
+import { dayTarget } from "@/domain/coaching/day-target";
+import { parseMeal } from "@/domain/nutrition/parse";
+import { activePlan } from "@/domain/training/plan";
 
 const loadMeals = (date: string) => api.meals.list({ from: date, to: date });
 const loadTargets = () => api.targets.list();
+const loadPlans = () => api.plans.list();
 
 type Editing = { draft: MealDraft; version?: number } | null;
 
@@ -106,6 +111,7 @@ export function NutritionView() {
   const date = picked ?? today;
   const meals = useRequest(date, loadMeals);
   const targets = useRequest("targets", loadTargets);
+  const plans = useRequest("plans", loadPlans);
   const [editing, setEditing] = useState<Editing>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
 
@@ -117,7 +123,11 @@ export function NutritionView() {
 
   if (!today || !date) return <PageLoading title="Nutrition" />;
 
-  const target = targets.state.status === "success" ? targetFor(date, targets.state.data) : null;
+  const base = targets.state.status === "success" ? targetFor(date, targets.state.data) : null;
+  // Split-aware: training days carry more carbs, rest days fewer, same weekly total.
+  const day = base && dayTarget(base, plans.state.status === "success" ? activePlan(plans.state.data) : null, date);
+  const target = day && { kcal: day.kcal, proteinG: day.proteinG, carbsG: day.carbsG, fatG: day.fatG };
+  const totals = meals.state.status === "success" ? sumMacros(meals.state.data.flatMap((m) => m.items)) : null;
 
   return (
     <>
@@ -162,10 +172,20 @@ export function NutritionView() {
             </ul>
           )}
         </div>
-        <Card title="Day total" className={`lg:sticky lg:top-10 ${editing ? "" : "order-first lg:order-none"}`}>
-          {meals.state.status === "success" ? (
+        <Card
+          title="Day total"
+          actions={day && day.kind !== "flat" ? <span className={`eyebrow rounded-full border px-2.5 py-1 ${day.kind === "training" ? "border-accent/40 text-accent" : ""}`}>{day.kind === "training" ? `${day.dayName} · +${day.carbShiftG} g carbs` : `Rest day · ${day.carbShiftG} g carbs`}</span> : undefined}
+          className={`lg:sticky lg:top-10 ${editing ? "" : "order-first lg:order-none"}`}
+        >
+          {totals ? (
             <>
-              <Totals totals={sumMacros(meals.state.data.flatMap((m) => m.items))} target={target} />
+              <Totals totals={totals} target={target} />
+              {target && date === today && !editing && (
+                <GapCloser
+                  remaining={{ kcal: target.kcal - totals.kcal, proteinG: target.proteinG - totals.proteinG, carbsG: target.carbsG - totals.carbsG, fatG: target.fatG - totals.fatG }}
+                  onLog={(text) => { setWarnings([]); setEditing({ draft: withCalculatedItems(newMealDraft(date, nowTime()), parseMeal(text)) }); }}
+                />
+              )}
               {!target && targets.state.status === "success" && <p className="mt-3 text-sm text-muted">Set targets under More to compare against a goal.</p>}
             </>
           ) : (

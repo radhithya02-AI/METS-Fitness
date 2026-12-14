@@ -7,8 +7,11 @@ import { adherence, weekProgress } from "@/domain/training/progress";
 import { addDays } from "@/domain/time";
 import { Button } from "../components/form";
 import { Meter, stagger } from "../components/metric";
-import { formatDay } from "../forms";
+import { fmt, formatDay } from "../forms";
 import { repsLabel } from "./plan-session";
+import type { NextTarget } from "@/domain/coaching/overload";
+import { displayWeight, type UnitSystem } from "@/domain/units";
+import { TrendingUp } from "lucide-react";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
@@ -28,6 +31,9 @@ type Props = {
   date: string;
   today: string;
   workouts: readonly Stored<"workouts">[];
+  /** Overload autopilot: next weight and reps per exercise name. */
+  progression: ReadonlyMap<string, NextTarget>;
+  units: UnitSystem;
   starting: boolean;
   onStart: (day: PlanDay) => void;
   onEdit: () => void;
@@ -35,7 +41,7 @@ type Props = {
 };
 
 /** The active split on the Training screen: this week, the session for the chosen day, and adherence. */
-export function ActivePlanCard({ plan, date, today, workouts, starting, onStart, onEdit, onChange }: Props) {
+export function ActivePlanCard({ plan, date, today, workouts, progression, units, starting, onStart, onEdit, onChange }: Props) {
   const week = weekProgress(plan, workouts, today);
   const adh = adherence(plan, workouts, today, 4);
   const day = planDayOn(plan, date);
@@ -94,14 +100,28 @@ export function ActivePlanCard({ plan, date, today, workouts, starting, onStart,
                 <p className="mt-2 text-sm text-muted">No exercises on this day yet. Edit the plan to add them.</p>
               ) : (
                 <ol className="mt-3 divide-y divide-line text-sm">
-                  {day.exercises.map((e, i) => (
-                    <li key={i} className="flex items-baseline justify-between gap-3 py-2">
-                      <span className="font-medium">{e.name}</span>
-                      <span className="shrink-0 font-mono text-xs text-muted">
-                        {e.sets} × {repsLabel(e)}
-                      </span>
-                    </li>
-                  ))}
+                  {day.exercises.map((e, i) => {
+                    const next = progression.get(e.name);
+                    const w = next && next.weightKg > 0 ? displayWeight(next.weightKg, units) : null;
+                    return (
+                      <li key={i} className="py-2">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-medium">{e.name}</span>
+                          <span className="shrink-0 font-mono text-xs text-muted">
+                            {e.sets} × {repsLabel(e)}
+                          </span>
+                        </div>
+                        {next && (
+                          <p className={`mt-0.5 flex items-center gap-1.5 text-xs ${next.action === "add_load" ? "text-accent" : next.action === "deload" ? "text-carbs" : "text-trend"}`} title={next.reason}>
+                            <TrendingUp className="size-3.5" aria-hidden="true" />
+                            Next: {w ? `${fmt(w.value)} ${w.unit} × ` : ""}
+                            {next.reps}
+                            <span className="text-muted">· {next.reason}</span>
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
               <Button variant="primary" className="mt-4 w-full sm:w-auto" disabled={starting || day.exercises.length === 0} onClick={() => onStart(day)}>

@@ -10,6 +10,7 @@ import { fmt, formatDay } from "../forms";
 import { AsyncCard, ErrorState, PageHeader } from "../components/states";
 import { useRequest } from "../use-request";
 import { useProfile } from "../use-profile";
+import { CoachBrief } from "./CoachBrief";
 import { CoachCard } from "./CoachCard";
 import { EnergyHero } from "./EnergyHero";
 
@@ -64,6 +65,7 @@ export function TodayView() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <EnergyHero n={state.status === "success" ? state.data.nutrition : null} />
+          {date && profile.state.status === "success" && <CoachBrief today={date} profile={profile.state.data} />}
           <AsyncCard state={state} title="Training" hue="var(--color-accent)" index={1} href="/training" isEmpty={(d: DaySummary) => d.training.sessions === 0} emptyText="No workouts logged yet today.">
             {({ training: t }) => (
               <div className="grid grid-cols-2 gap-3">

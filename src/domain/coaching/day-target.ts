@@ -2,7 +2,7 @@ import { round } from "../base";
 import type { NutritionTarget } from "../profile";
 import { planDayOn, type TrainingPlan } from "../training/plan";
 
-export type DayKind = "training" | "rest" | "flat";
+type DayKind = "training" | "rest" | "flat";
 
 export type DayTarget = Pick<NutritionTarget, "kcal" | "proteinG" | "carbsG" | "fatG"> & {
   kind: DayKind;

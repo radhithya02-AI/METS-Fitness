@@ -44,13 +44,13 @@ export function nextTarget(name: string, history: readonly PastSets[], range: { 
 
   if (missed(last) && missed(history.at(-2)) && top > 0) {
     const weightKg = round(top * DELOAD, 1);
-    return { weightKg, reps: range.repsMin, action: "deload", reason: `Below ${range.repsMin} reps two sessions running. Drop to ${weightKg} kg and build back up.` };
+    return { weightKg, reps: range.repsMin, action: "deload", reason: `Below ${range.repsMin} reps two sessions running: take 10% off and build back up.` };
   }
   if (lowest >= range.repsMax) {
     if (top === 0) return { weightKg: 0, reps: lowest + 1, action: "add_reps", reason: `Every set hit ${range.repsMax}+. Go for ${lowest + 1}, or add load.` };
     const weightKg = round(top + increment(name, top), 1);
-    return { weightKg, reps: range.repsMin, action: "add_load", reason: `Every set hit ${range.repsMax} at ${top} kg. Move up to ${weightKg} kg.` };
+    return { weightKg, reps: range.repsMin, action: "add_load", reason: `Every set hit ${range.repsMax}: add the smallest jump.` };
   }
-  if (lowest < range.repsMin) return { weightKg: top, reps: range.repsMin, action: "repeat", reason: `Aim for ${range.repsMin} reps on every set at ${top} kg.` };
-  return { weightKg: top, reps: lowest + 1, action: "add_reps", reason: `Beat ${lowest} reps: aim for ${lowest + 1} on every set at ${top} kg.` };
+  if (lowest < range.repsMin) return { weightKg: top, reps: range.repsMin, action: "repeat", reason: `Same load: aim for ${range.repsMin} on every set.` };
+  return { weightKg: top, reps: lowest + 1, action: "add_reps", reason: `Same load: beat ${lowest} reps on every set.` };
 }

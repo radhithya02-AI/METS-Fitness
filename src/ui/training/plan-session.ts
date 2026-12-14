@@ -4,6 +4,11 @@ import { ok, type Result } from "@/domain/result";
 import type { PlanDay, TrainingPlan } from "@/domain/training/plan";
 import type { TrainingPrefs } from "@/domain/training/splits";
 import type { UserProfile } from "@/domain/profile";
+import type { NextTarget } from "@/domain/coaching/overload";
+import { historyFor, nextTarget } from "@/domain/coaching/overload";
+import { weightForInput, type UnitSystem } from "@/domain/units";
+import type { WorkoutSession } from "@/domain/workout";
+import { str } from "../forms";
 import { emptySet, newWorkoutDraft, type WorkoutDraft } from "./workout-draft";
 
 type Catalog = readonly Pick<Stored<"exercises">, "id" | "name">[];
@@ -28,8 +33,25 @@ export async function ensureExercises<T extends { id: string; name: string }>(na
   return ok({ ids: new Map(names.map((n) => [n, ids.get(key(n))!])), created });
 }
 
-/** A workout form pre-filled from a plan day: one exercise per planned one, its sets at the top of the rep range. */
-export function sessionDraft(day: PlanDay, ids: ReadonlyMap<string, string>, localDate: string, time: string): WorkoutDraft {
+/** Next weight and reps for each exercise in the plan that has history, keyed by exercise name. */
+export function progressionFor(plan: Pick<TrainingPlan, "days">, catalog: Catalog, workouts: readonly WorkoutSession[]): Map<string, NextTarget> {
+  const ids = new Map(catalog.map((e) => [key(e.name), e.id]));
+  const out = new Map<string, NextTarget>();
+  for (const day of plan.days) {
+    for (const e of day.exercises) {
+      const id = ids.get(key(e.name));
+      const next = id ? nextTarget(e.name, historyFor(id, workouts), e) : null;
+      if (next) out.set(e.name, next);
+    }
+  }
+  return out;
+}
+
+/**
+ * A workout form pre-filled from a plan day: one exercise per planned one. Sets use the overload
+ * autopilot's weight and reps when there is history, otherwise the top of the rep range.
+ */
+export function sessionDraft(day: PlanDay, ids: ReadonlyMap<string, string>, localDate: string, time: string, progression: ReadonlyMap<string, NextTarget> = new Map(), units: UnitSystem = "metric"): WorkoutDraft {
   return {
     ...newWorkoutDraft(localDate, time),
     title: day.name,
@@ -37,7 +59,10 @@ export function sessionDraft(day: PlanDay, ids: ReadonlyMap<string, string>, loc
     exercises: day.exercises.map((e) => ({
       exerciseId: ids.get(e.name)!,
       exerciseKind: "strength",
-      sets: Array.from({ length: e.sets }, () => ({ ...emptySet(), reps: String(e.repsMax) })),
+      sets: Array.from({ length: e.sets }, () => {
+        const next = progression.get(e.name);
+        return { ...emptySet(), reps: String(next?.reps ?? e.repsMax), weight: next && next.weightKg > 0 ? str(weightForInput(next.weightKg, units)) : "" };
+      }),
     })),
   };
 }

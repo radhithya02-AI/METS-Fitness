@@ -110,3 +110,25 @@ describe("plan editor drafts", () => {
     expect(trainingPlanInput.safeParse(draftToPlan(d, plan)).success).toBe(false);
   });
 });
+
+import { progressionFor } from "./training/plan-session";
+
+describe("overload autopilot in plan sessions", () => {
+  it("pre-fills next weight and reps from history, in the user's units", () => {
+    const prefs = { daysPerWeek: 4, experience: "intermediate", equipment: "full_gym", focus: "muscle", sessionMinutes: 45 } as const;
+    const plan = buildPlan({ id: newId(), split: splitById("upper_lower")!, prefs, mode: "coach", today: "2026-12-14" });
+    const day = plan.days[0]!;
+    const bench = { id: newId(), name: day.exercises[0]!.name };
+    const past = workoutSessionInput.parse({
+      id: newId(), localDate: "2026-12-10", occurredAt: "2026-12-10T10:00:00Z", status: "completed",
+      exercises: [{ exerciseId: bench.id, exerciseKind: "strength", sets: [{ reps: 10, weightKg: 60 }, { reps: 10, weightKg: 60 }, { reps: 10, weightKg: 60 }] }],
+    });
+    const prog = progressionFor(plan, [bench], [past]);
+    expect(prog.get(bench.name)).toMatchObject({ weightKg: 62.5, reps: 6, action: "add_load" });
+    expect(prog.size).toBe(1);
+    const ids = new Map(day.exercises.map((e) => [e.name, e.name === bench.name ? bench.id : newId()]));
+    const d = sessionDraft(day, ids, "2026-12-14", "18:00", prog, "imperial");
+    expect(d.exercises[0]!.sets[0]).toMatchObject({ reps: "6", weight: "137.8" });
+    expect(d.exercises[1]!.sets[0]).toMatchObject({ reps: String(day.exercises[1]!.repsMax), weight: "" });
+  });
+});

@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { closeTheGap, type Diet } from "@/domain/coaching/gap";
+import { closeTheGap, nextMealGap, type Diet } from "@/domain/coaching/gap";
 import type { MacroTotals } from "@/domain/meal";
 import { fmt } from "../forms";
 import { stagger } from "../components/metric";
@@ -24,8 +24,10 @@ export function GapCloser({ remaining, onLog }: { remaining: MacroTotals; onLog:
     const saved = localStorage.getItem(KEY);
     if (saved === "veg" || saved === "eggetarian" || saved === "any") setDiet(saved);
   }, []);
-  const ideas = closeTheGap(remaining, diet);
-  if (remaining.kcal < 120 && remaining.proteinG < 10) return null;
+  const now = new Date();
+  const meal = nextMealGap(remaining, now.getHours() + now.getMinutes() / 60);
+  const ideas = closeTheGap(meal, diet);
+  if (ideas.length === 0) return null;
   return (
     <div className="mt-5 border-t border-line pt-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -48,7 +50,7 @@ export function GapCloser({ remaining, onLog }: { remaining: MacroTotals; onLog:
         </div>
       </div>
       <p className="mb-3 text-xs text-muted">
-        {fmt(Math.max(0, remaining.kcal), 0)} kcal and {fmt(Math.max(0, remaining.proteinG), 0)} g protein left. Best fits:
+        {fmt(Math.max(0, remaining.kcal), 0)} kcal and {fmt(Math.max(0, remaining.proteinG), 0)} g protein left today. For your next meal, about {fmt(Math.max(0, meal.kcal), 0)} kcal and {fmt(Math.max(0, meal.proteinG), 0)} g protein:
       </p>
       <ul className="space-y-2">
         {ideas.map((idea, i) => (

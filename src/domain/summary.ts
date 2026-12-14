@@ -2,7 +2,9 @@ import { z } from "zod";
 import { round } from "./base";
 import { habitKindSchema, isComplete, isDueOn, type Habit, type HabitLog } from "./habit";
 import { sumMacros, type MealEntry } from "./meal";
+import { dayTarget } from "./coaching/day-target";
 import { targetFor, type NutritionTarget } from "./profile";
+import type { TrainingPlan } from "./training/plan";
 import { localDateSchema } from "./time";
 import { dailyWeights, trendOn, type WeightLog } from "./weight";
 import { sessionVolumeKg, type WorkoutSession } from "./workout";
@@ -36,13 +38,16 @@ export type DayInputs = {
   weights: readonly WeightLog[];
   habits: readonly Habit[];
   habitLogs: readonly HabitLog[];
+  /** The active training plan: the day's target follows its training and rest days. */
+  plan?: Pick<TrainingPlan, "schedule" | "days"> | null;
 };
 
 export function daySummary(input: DayInputs): DaySummary {
   const { localDate } = input;
   const meals = input.meals.filter((m) => m.localDate === localDate);
   const totals = sumMacros(meals.flatMap((m) => m.items));
-  const target = targetFor(localDate, input.targets);
+  const base = targetFor(localDate, input.targets);
+  const target = base && dayTarget(base, input.plan ?? null, localDate);
   const workouts = input.workouts.filter((w) => w.localDate === localDate && w.status !== "planned");
   const daily = dailyWeights(input.weights);
   const values = new Map(input.habitLogs.filter((l) => l.localDate === localDate).map((l) => [l.habitId, l.value]));

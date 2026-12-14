@@ -30,6 +30,15 @@ const PORTIONS: readonly { foodId: string; grams: number; text: string; veg: boo
 ];
 
 export type Diet = "veg" | "eggetarian" | "any";
+
+/**
+ * The part of what's left that the next meal should cover: a third before 11 am, half before 4 pm,
+ * then all of it, so suggestions are a realistic meal rather than the whole day's remainder at once.
+ */
+export function nextMealGap(gap: Remaining, hour: number): Remaining {
+  const meals = hour < 11 ? 3 : hour < 16 ? 2 : 1;
+  return { kcal: gap.kcal / meals, proteinG: gap.proteinG / meals, carbsG: gap.carbsG / meals, fatG: gap.fatG / meals };
+}
 export type GapIdea = { text: string; nutrition: Nutrition; /** 0-100, how closely it fills the gap. */ fit: number };
 
 const FOOD = new Map(FOODS.map((f) => [f.id, f]));

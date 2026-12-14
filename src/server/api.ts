@@ -9,6 +9,7 @@ import type { TaskName } from "@/ai/contracts";
 import { assistTextInput, coachInput, type AssistStatus } from "@/domain/assist";
 import { fail, ok, parseWith, type Result } from "@/domain/result";
 import { daySummary } from "@/domain/summary";
+import { activePlan } from "@/domain/training/plan";
 import { addDays, localDateSchema } from "@/domain/time";
 import { TREND_WINDOW_DAYS } from "@/domain/weight";
 import type { Authenticate } from "./auth";
@@ -132,15 +133,16 @@ export function createApi(deps: ApiDeps) {
         if (!d.ok) return respond(d);
         const { repos, userId } = s;
         const day = { from: d.value, to: d.value };
-        const [targets, meals, workouts, weights, habits, habitLogs] = await Promise.all([
+        const [targets, meals, workouts, weights, habits, habitLogs, plans] = await Promise.all([
           repos.targets.list(userId),
           repos.meals.list(userId, day),
           repos.workouts.list(userId, day),
           repos.weights.list(userId, { from: addDays(d.value, -(TREND_WINDOW_DAYS - 1)), to: d.value }),
           repos.habits.list(userId),
           repos.habitLogs.list(userId, day),
+          repos.plans.list(userId),
         ]);
-        return respond(ok(daySummary({ localDate: d.value, targets, meals, workouts, weights, habits, habitLogs })));
+        return respond(ok(daySummary({ localDate: d.value, targets, meals, workouts, weights, habits, habitLogs, plan: activePlan(plans) })));
       }),
 
     /** GET /api/v1/assist: which assistant tasks can run, so the UI only offers those. */

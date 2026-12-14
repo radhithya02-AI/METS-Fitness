@@ -10,7 +10,7 @@ import { workoutSessionInput } from "../workout";
 import { measuredTdee } from "./adaptive";
 import { coachBrief, type BriefInputs } from "./brief";
 import { dayTarget } from "./day-target";
-import { closeTheGap } from "./gap";
+import { closeTheGap, nextMealGap } from "./gap";
 import { historyFor, nextTarget } from "./overload";
 
 const base = { kcal: 2000, proteinG: 160, carbsG: 200, fatG: 62 };
@@ -96,6 +96,13 @@ describe("closeTheGap", () => {
     expect(egg.some((i) => /chicken/.test(i.text))).toBe(false);
   });
 
+  it("sizes the next meal by the time of day", () => {
+    const gap = { kcal: 1500, proteinG: 150, carbsG: 150, fatG: 45 };
+    expect(nextMealGap(gap, 9).kcal).toBe(500);
+    expect(nextMealGap(gap, 13).proteinG).toBe(75);
+    expect(nextMealGap(gap, 19)).toEqual(gap);
+  });
+
   it("stays quiet when the day is nearly done", () => {
     expect(closeTheGap({ kcal: 80, proteinG: 5, carbsG: 10, fatG: 2 })).toEqual([]);
     expect(closeTheGap({ kcal: 300, proteinG: 0, carbsG: 60, fatG: 5 })[0]!.nutrition.carbsG).toBeGreaterThan(10);
@@ -173,5 +180,18 @@ describe("coachBrief", () => {
     expect(coachBrief(inputs({ target: null, hasPlan: true, week: [] }))).toEqual([]);
     expect(coachBrief(inputs({ week: [...week, { key: null, name: null, done: true, isPast: true }] })).some((x) => x.id === "missed")).toBe(false);
     expect(coachBrief(inputs({ week: [], tdee: { measured: 2250, formula: 2200 } })).some((x) => x.id === "tdee")).toBe(false);
+  });
+});
+
+import { daySummary } from "../summary";
+import { nutritionTargetInput } from "../profile";
+import { target as targetFixture } from "../../test/fixtures";
+
+describe("daySummary with a plan", () => {
+  it("uses the split-aware target for the day", () => {
+    const targets = [nutritionTargetInput.parse(targetFixture({ kcal: 2000, proteinG: 160, carbsG: 200, fatG: 62 }))];
+    const empty = { meals: [], workouts: [], weights: [], habits: [], habitLogs: [], targets };
+    expect(daySummary({ ...empty, localDate: MON, plan }).nutrition.target).toEqual({ kcal: 2200, proteinG: 160, carbsG: 250, fatG: 62 });
+    expect(daySummary({ ...empty, localDate: MON }).nutrition.target?.kcal).toBe(2000);
   });
 });

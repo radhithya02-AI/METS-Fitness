@@ -11,7 +11,7 @@ type Done = Pick<WorkoutSession, "localDate" | "status">;
 /** Days with at least one completed workout. Two sessions on one day count once against the plan. */
 const doneDays = (workouts: readonly Done[]) => new Set(workouts.filter((w) => w.status === "completed").map((w) => w.localDate));
 
-export type WeekDay = { localDate: string; key: string | null; name: string | null; done: boolean; isToday: boolean; isPast: boolean };
+type WeekDay = { localDate: string; key: string | null; name: string | null; done: boolean; isToday: boolean; isPast: boolean };
 
 /** This week, Monday first: what's planned each day and what's been done. */
 export function weekProgress(plan: Pick<TrainingPlan, "schedule" | "days">, workouts: readonly Done[], today: string) {
@@ -29,7 +29,7 @@ export function weekProgress(plan: Pick<TrainingPlan, "schedule" | "days">, work
   return { days, planned, completed: Math.min(planned, completed + extra) };
 }
 
-export type AdherenceWeek = { weekStart: string; planned: number; done: number };
+type AdherenceWeek = { weekStart: string; planned: number; done: number };
 
 /**
  * Sessions done against sessions planned, per week, for the last `weeks` weeks up to today. Days before

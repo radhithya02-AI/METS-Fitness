@@ -23,9 +23,9 @@ export type DayFocus = (typeof DAY_FOCI)[number];
 export const EXPERIENCE = ["beginner", "intermediate", "advanced"] as const;
 export const EQUIPMENT = ["full_gym", "dumbbells", "bodyweight"] as const;
 export const TRAINING_FOCUS = ["muscle", "strength", "fat_loss", "general"] as const;
-export type Experience = (typeof EXPERIENCE)[number];
+type Experience = (typeof EXPERIENCE)[number];
 export type Equipment = (typeof EQUIPMENT)[number];
-export type TrainingFocus = (typeof TRAINING_FOCUS)[number];
+type TrainingFocus = (typeof TRAINING_FOCUS)[number];
 
 export const trainingPrefsSchema = z.object({
   daysPerWeek: z.number().int().min(2).max(7),

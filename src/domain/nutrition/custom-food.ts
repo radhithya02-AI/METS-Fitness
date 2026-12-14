@@ -28,4 +28,3 @@ export const customFoodInput = z
       ctx.addIssue({ code: "custom", path: ["per100g", "kcal"], message: `Macros add up to ${Math.round(fromMacros)} kcal per 100 g, far from ${kcal}. Check the label.` });
     }
   });
-export type CustomFood = z.output<typeof customFoodInput>;

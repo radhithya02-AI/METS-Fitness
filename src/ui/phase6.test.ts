@@ -37,3 +37,76 @@ describe("calculator rows in the meal form", () => {
     expect(per100gForRef("dish:nope")).toBeUndefined();
   });
 });
+
+import { newId } from "@/domain/ids";
+import { buildPlan, trainingPlanInput } from "@/domain/training/plan";
+import { splitById } from "@/domain/training/splits";
+import { workoutSessionInput } from "@/domain/workout";
+import { fail, ok } from "@/domain/result";
+import { draftToWorkout, workoutToDraft } from "./training/workout-draft";
+import { defaultPrefs, ensureExercises, repsLabel, sessionDraft } from "./training/plan-session";
+import { draftToPlan, planToDraft } from "./training/plan-draft";
+
+describe("starting a session from the plan", () => {
+  const prefs = { daysPerWeek: 4, experience: "intermediate", equipment: "full_gym", focus: "muscle", sessionMinutes: 45 } as const;
+  const plan = buildPlan({ id: newId(), split: splitById("upper_lower")!, prefs, mode: "coach", today: "2026-12-14" });
+  const day = plan.days[0]!;
+
+  it("reuses catalogue exercises by name and creates the rest", async () => {
+    const existing = { id: newId(), name: day.exercises[0]!.name.toUpperCase() };
+    const created: string[] = [];
+    const r = await ensureExercises(day.exercises.map((e) => e.name), [existing], async (v) => {
+      created.push(v.name);
+      return ok({ data: { id: v.id, name: v.name } });
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.ids.get(day.exercises[0]!.name)).toBe(existing.id);
+    expect(created).toEqual(day.exercises.slice(1).map((e) => e.name));
+    expect(r.value.created).toHaveLength(created.length);
+
+    const draft = sessionDraft(day, r.value.ids, "2026-12-14", "18:00");
+    expect(draft).toMatchObject({ title: "Upper 1", planDayKey: "U1" });
+    expect(draft.exercises[0]!.sets).toHaveLength(day.exercises[0]!.sets);
+    expect(draft.exercises[0]!.sets[0]!.reps).toBe(String(day.exercises[0]!.repsMax));
+    const w = workoutSessionInput.parse(draftToWorkout(draft, "metric"));
+    expect(w.planDayKey).toBe("U1");
+    expect(workoutToDraft(w, "metric").planDayKey).toBe("U1");
+  });
+
+  it("stops at the first failed create", async () => {
+    const r = await ensureExercises(["A", "B"], [], async () => fail("network", "offline"));
+    expect(r.ok).toBe(false);
+  });
+
+  it("defaults preferences from the plan or the goal", () => {
+    expect(defaultPrefs(plan, "gain")).toBe(plan.prefs);
+    expect(defaultPrefs(null, "lose").focus).toBe("fat_loss");
+    expect(defaultPrefs(null, "gain").focus).toBe("muscle");
+    expect(defaultPrefs(null, undefined).focus).toBe("general");
+    expect(repsLabel({ repsMin: 5, repsMax: 5 })).toBe("5");
+    expect(repsLabel({ repsMin: 8, repsMax: 12 })).toBe("8–12");
+  });
+});
+
+describe("plan editor drafts", () => {
+  const plan = buildPlan({ id: newId(), split: splitById("full_body")!, prefs: defaultPrefs(null, "maintain"), mode: "coach", today: "2026-12-14" });
+
+  it("round-trips a plan and keeps rest times for unchanged exercises", () => {
+    const back = trainingPlanInput.parse(draftToPlan(planToDraft(plan), plan));
+    expect(back.days).toEqual(plan.days);
+  });
+
+  it("drops blank rows, keeps edits and validates them", () => {
+    const d = planToDraft(plan);
+    d.days[0]!.exercises.push({ id: "x", name: "", sets: "", repsMin: "", repsMax: "" });
+    d.days[0]!.exercises[0] = { ...d.days[0]!.exercises[0]!, name: "Front squat", repsMin: "5", repsMax: "8" };
+    d.schedule = [null, "B", null, "A", null, null, null];
+    const back = trainingPlanInput.parse(draftToPlan(d, plan));
+    expect(back.days[0]!.exercises[0]).toEqual({ name: "Front squat", sets: plan.days[0]!.exercises[0]!.sets, repsMin: 5, repsMax: 8 });
+    expect(back.days[0]!.exercises).toHaveLength(plan.days[0]!.exercises.length);
+    expect(back.schedule[1]).toBe("B");
+    d.days[0]!.exercises[0] = { ...d.days[0]!.exercises[0]!, repsMin: "12", repsMax: "8" };
+    expect(trainingPlanInput.safeParse(draftToPlan(d, plan)).success).toBe(false);
+  });
+});

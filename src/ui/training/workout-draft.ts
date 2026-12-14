@@ -30,6 +30,8 @@ export type WorkoutDraft = {
   notes: string;
   exercises: ExerciseDraft[];
   source?: WorkoutSession["source"];
+  /** The plan day this session follows, when started from the plan. */
+  planDayKey?: string;
 };
 
 export const emptySet = (): SetDraft => ({ reps: "", weight: "", rpe: "", minutes: "", distance: "", isWarmup: false, completed: true });
@@ -82,6 +84,7 @@ export function workoutToDraft(w: WorkoutSession, units: UnitSystem): WorkoutDra
     status: w.status,
     notes: w.notes ?? "",
     source: w.source,
+    ...(w.planDayKey && { planDayKey: w.planDayKey }),
     exercises: w.exercises.map((e) => ({
       exerciseId: e.exerciseId,
       exerciseKind: e.exerciseKind,
@@ -117,6 +120,7 @@ export function draftToWorkout(d: WorkoutDraft, units: UnitSystem): unknown {
     status: d.status,
     ...(d.notes.trim() && { notes: d.notes.trim() }),
     ...(d.source && { source: d.source }),
+    ...(d.planDayKey && { planDayKey: d.planDayKey }),
     exercises: d.exercises.map((e) => ({ exerciseId: e.exerciseId, exerciseKind: e.exerciseKind, sets: e.sets.map((s) => setToValue(s, e.exerciseKind, units)) })),
   };
 }

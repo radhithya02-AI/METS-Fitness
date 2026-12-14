@@ -3,9 +3,10 @@
 import { ErrorState, PageHeader, PageLoading } from "../components/states";
 import { useProfile } from "../use-profile";
 import { HabitsSection } from "./HabitsSection";
+import { PlanAlignment } from "./PlanAlignment";
 import { WeightSection } from "./WeightSection";
 
-/** Weight trend and habit check-ins. */
+/** Plan alignment (split adherence, volume, weight pace, intake vs targets), weight trend and habits. */
 export function ProgressView() {
   const profile = useProfile();
   const { today, units } = profile;
@@ -16,9 +17,12 @@ export function ProgressView() {
       {profile.state.status === "error" ? (
         <ErrorState error={profile.state.error} onRetry={profile.reload} />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[3fr_2fr] xl:items-start">
-          <WeightSection today={today} units={units} />
-          <HabitsSection today={today} />
+        <div className="space-y-4">
+          <PlanAlignment today={today} units={units} goalRateKgPerWeek={profile.state.data?.goalRateKgPerWeek ?? 0} />
+          <div className="grid gap-4 xl:grid-cols-[3fr_2fr] xl:items-start">
+            <WeightSection today={today} units={units} />
+            <HabitsSection today={today} />
+          </div>
         </div>
       )}
     </>

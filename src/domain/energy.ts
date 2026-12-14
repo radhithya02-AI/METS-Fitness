@@ -56,7 +56,7 @@ export function referenceWeightKg(heightCm: number, weightKg: number): number {
   return Math.min(weightKg, REFERENCE_BMI * m * m);
 }
 
-export type TargetNote = { code: "deficit_capped" | "surplus_capped" | "floor_applied" | "reference_weight"; message: string };
+type TargetNote = { code: "deficit_capped" | "surplus_capped" | "floor_applied" | "reference_weight"; message: string };
 
 export type TargetPlan = Omit<NutritionTarget, "id"> & {
   /** Daily change from TDEE that the goal rate asks for, and the change applied after the caps. */

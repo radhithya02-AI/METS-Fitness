@@ -8,8 +8,7 @@
 export type Per100g = { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number };
 
 /** Household units the parser understands. `piece` covers "1 egg", "2 rotis", "1 medium onion". */
-export const PORTION_UNITS = ["piece", "slice", "cup", "bowl", "tbsp", "tsp", "scoop", "serving", "handful", "clove", "inch"] as const;
-export type PortionUnit = (typeof PORTION_UNITS)[number];
+export type PortionUnit = "piece" | "slice" | "cup" | "bowl" | "tbsp" | "tsp" | "scoop" | "serving" | "handful" | "clove" | "inch";
 
 export type Food = {
   id: string;
@@ -25,7 +24,7 @@ export type Food = {
   group: FoodGroup;
 };
 
-export type FoodGroup = "protein" | "dairy" | "grain" | "pulse" | "vegetable" | "fruit" | "fat" | "nut" | "sweet" | "drink" | "seasoning" | "custom";
+type FoodGroup = "protein" | "dairy" | "grain" | "pulse" | "vegetable" | "fruit" | "fat" | "nut" | "sweet" | "drink" | "seasoning" | "custom";
 
 type Row = [id: string, name: string, aliases: string, kcal: number, protein: number, carbs: number, fat: number, fiber: number, portions?: Partial<Record<PortionUnit, number>>, extra?: { density?: number; defaultUnit?: PortionUnit }];
 

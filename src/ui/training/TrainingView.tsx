@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import type { Stored } from "@/domain/entities";
-import type { Warning } from "@/domain/result";
+import type { AppError, Warning } from "@/domain/result";
+import { addDays } from "@/domain/time";
+import { activePlan, weekStart, type PlanDay } from "@/domain/training/plan";
+import { rankSplits } from "@/domain/training/rank";
 import { displayWeight, mToDistance, unitLabels, type UnitSystem } from "@/domain/units";
 import { sessionTotals } from "@/domain/workout";
 import { api } from "../api-client";
@@ -16,9 +19,35 @@ import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
 import { newWorkoutDraft, workoutToDraft, type WorkoutDraft } from "./workout-draft";
 import { WorkoutForm } from "./WorkoutForm";
+import { ActivePlanCard } from "./ActivePlanCard";
+import { PlanEditor } from "./PlanEditor";
+import { SplitFlow } from "./SplitFlow";
+import { defaultPrefs, ensureExercises, sessionDraft } from "./plan-session";
 
 const loadWorkouts = (date: string) => api.workouts.list({ from: date, to: date });
 const loadExercises = () => api.exercises.list();
+const loadPlans = () => api.plans.list();
+/** Four full weeks back from this Monday: enough for this week's strip and 4-week adherence. */
+const loadRecent = (today: string) => api.workouts.list({ from: addDays(weekStart(today), -21), to: today });
+
+function SplitTeaser({ goal, onChoose }: { goal: Parameters<typeof rankSplits>[1]; onChoose: () => void }) {
+  const top = rankSplits(defaultPrefs(null, goal), goal)[0]!;
+  return (
+    <section className="card rise relative overflow-hidden p-5" aria-labelledby="teaser-title">
+      <div className="pointer-events-none absolute -top-20 -right-10 size-56 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
+      <p className="eyebrow">Training split</p>
+      <h2 id="teaser-title" className="mt-1 font-display text-2xl sm:text-3xl">
+        Train on a plan built for you
+      </h2>
+      <p className="mt-2 max-w-prose text-sm text-muted">
+        Seven proven splits, ranked for your days, experience, setup and goal. Likely fit: <span className="font-semibold text-ink">{top.split.name}</span>. Or build your own.
+      </p>
+      <Button variant="primary" className="mt-4" onClick={onChoose}>
+        Find my split
+      </Button>
+    </section>
+  );
+}
 
 const STATUS_LABEL = { planned: "Planned", in_progress: "In progress", completed: "Completed" } as const;
 
@@ -88,9 +117,49 @@ export function TrainingView() {
   const exercises = useRequest("exercises", loadExercises);
   const [editing, setEditing] = useState<{ draft: WorkoutDraft; version?: number } | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
+  const plans = useRequest("plans", loadPlans);
+  const recent = useRequest(today, loadRecent);
+  const [mode, setMode] = useState<"view" | "choose" | "edit">("view");
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<AppError | null>(null);
+  // Exercises created when starting a plan session, shown until the catalogue reload brings them in.
+  const [added, setAdded] = useState<Stored<"exercises">[]>([]);
 
   if (!today || !date) return <PageLoading title="Training" />;
-  const catalog = exercises.state.status === "success" ? exercises.state.data : [];
+  const loaded = exercises.state.status === "success" ? exercises.state.data : [];
+  const catalog = [...loaded, ...added.filter((a) => !loaded.some((e) => e.id === a.id))];
+  const plan = plans.state.status === "success" ? activePlan(plans.state.data) : null;
+  const goal = profile.state.status === "success" ? profile.state.data?.goal : undefined;
+  const onPlanSaved = () => {
+    setMode("view");
+    plans.reload();
+  };
+
+  async function start(day: PlanDay) {
+    setStarting(true);
+    setStartError(null);
+    const r = await ensureExercises(day.exercises.map((e) => e.name), catalog, api.exercises.create);
+    setStarting(false);
+    if (!r.ok) return setStartError(r.error);
+    setAdded((prev) => [...prev, ...r.value.created]);
+    if (r.value.created.length) exercises.reload();
+    setWarnings([]);
+    setEditing({ draft: sessionDraft(day, r.value.ids, date!, nowTime()) });
+  }
+
+  if (mode === "choose") {
+    return (
+      <SplitFlow goal={goal} current={plan} initialPrefs={defaultPrefs(plan, goal)} today={today} onSaved={onPlanSaved} onCancel={() => setMode("view")} />
+    );
+  }
+  if (mode === "edit" && plan) {
+    return (
+      <>
+        <PageHeader title="Training" />
+        <PlanEditor title={`Edit ${plan.splitName}`} plan={plan} version={plan.version} onSaved={onPlanSaved} onCancel={() => setMode("view")} />
+      </>
+    );
+  }
   const names = new Map(catalog.map((e) => [e.id, e.name]));
   const failed = [workouts, exercises, profile].find((r) => r.state.status === "error");
   // Units come from the profile: never open a form while they are unknown, or lb could be saved as kg.
@@ -99,6 +168,20 @@ export function TrainingView() {
   return (
     <>
       <PageHeader title="Training" />
+      <div className="mb-6">
+        {plans.state.status === "error" ? (
+          <Card>
+            <ErrorState error={plans.state.error} onRetry={plans.reload} />
+          </Card>
+        ) : plans.state.status !== "success" ? (
+          <div className="h-48 skeleton rounded-3xl" aria-busy="true" aria-label="Loading your plan" />
+        ) : plan ? (
+          <ActivePlanCard plan={plan} date={date} today={today} workouts={recent.state.status === "success" ? recent.state.data : []} starting={starting || !ready} onStart={start} onEdit={() => setMode("edit")} onChange={() => setMode("choose")} />
+        ) : (
+          <SplitTeaser goal={goal} onChoose={() => setMode("choose")} />
+        )}
+        <FormMessages error={startError} />
+      </div>
       <DayNav date={date} today={today} onChange={(d) => { setPicked(d); setEditing(null); setWarnings([]); }} />
       <div className="space-y-4">
         {editing ? (
@@ -115,6 +198,7 @@ export function TrainingView() {
               setWarnings(warn);
               if (w.localDate !== date) setPicked(w.localDate);
               else workouts.reload();
+              recent.reload();
             }}
           />
         ) : (
@@ -134,7 +218,7 @@ export function TrainingView() {
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2">
             {workouts.state.data.map((w) => (
-              <WorkoutCard key={w.id} w={w} units={units} names={names} canEdit={ready} onDeleted={workouts.reload} onEdit={() => { setWarnings([]); setEditing({ draft: workoutToDraft(w, units), version: w.version }); }} />
+              <WorkoutCard key={w.id} w={w} units={units} names={names} canEdit={ready} onDeleted={() => { workouts.reload(); recent.reload(); }} onEdit={() => { setWarnings([]); setEditing({ draft: workoutToDraft(w, units), version: w.version }); }} />
             ))}
           </ul>
         )}

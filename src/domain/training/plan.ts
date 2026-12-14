@@ -3,7 +3,7 @@ import { idSchema, text } from "../base";
 import { addDays, dayOfWeek, localDateSchema } from "../time";
 import { DAY_FOCI, MUSCLES, trainingPrefsSchema, weekSchedule, type DayFocus, type Equipment, type Muscle, type Split, type SplitDay, type TrainingPrefs } from "./splits";
 
-export const plannedExerciseSchema = z
+const plannedExerciseSchema = z
   .object({
     name: text(1, 80),
     sets: z.number().int().min(1).max(10),
@@ -12,7 +12,7 @@ export const plannedExerciseSchema = z
     restSec: z.number().int().min(0).max(600).optional(),
   })
   .refine((e) => e.repsMax >= e.repsMin, { path: ["repsMax"], message: "Top of the rep range is below the bottom." });
-export type PlannedExercise = z.output<typeof plannedExerciseSchema>;
+type PlannedExercise = z.output<typeof plannedExerciseSchema>;
 
 const planDaySchema = z.object({
   key: text(1, 12),

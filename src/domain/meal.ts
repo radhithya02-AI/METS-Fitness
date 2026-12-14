@@ -5,7 +5,7 @@ import type { Warning } from "./result";
 
 const macro = fixed(0, 1000, 1);
 
-export const FOOD_UNITS = ["g", "ml", "serving", "piece"] as const;
+export const FOOD_UNITS = ["g", "ml", "serving", "piece", "cup", "bowl", "tbsp", "tsp", "slice", "scoop"] as const;
 
 const foodItem = z.object({
   name: text(1, 120),

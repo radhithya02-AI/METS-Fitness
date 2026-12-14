@@ -2,8 +2,10 @@ import { z } from "zod";
 import { serverFieldsSchema, type ServerFields } from "./base";
 import { habitInput, habitLogInput } from "./habit";
 import { mealEntryInput } from "./meal";
+import { customFoodInput } from "./nutrition/custom-food";
 import { nutritionTargetInput, userProfileInput } from "./profile";
 import { weightLogInput } from "./weight";
+import { trainingPlanInput } from "./training/plan";
 import { exerciseInput, workoutSessionInput } from "./workout";
 
 /**
@@ -15,6 +17,8 @@ export const ENTITIES = {
   targets: { schema: nutritionTargetInput, dated: false },
   exercises: { schema: exerciseInput, dated: false },
   habits: { schema: habitInput, dated: false },
+  foods: { schema: customFoodInput, dated: false },
+  plans: { schema: trainingPlanInput, dated: false },
   workouts: { schema: workoutSessionInput, dated: true },
   meals: { schema: mealEntryInput, dated: true },
   weights: { schema: weightLogInput, dated: true },

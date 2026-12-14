@@ -29,6 +29,8 @@ export const profiles = pgTable("profiles", recordColumns(), (t) => [uniqueIndex
 export const targets = recordTable("nutrition_targets");
 export const exercises = recordTable("exercises");
 export const habits = recordTable("habits");
+export const customFoods = recordTable("custom_foods");
+export const trainingPlans = recordTable("training_plans");
 export const workouts = recordTable("workouts");
 export const meals = recordTable("meals");
 export const weights = recordTable("weight_logs");

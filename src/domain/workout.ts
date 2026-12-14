@@ -50,6 +50,8 @@ export const workoutSessionInput = z
     endedAt: instantSchema.optional(),
     status: z.enum(["planned", "in_progress", "completed"]),
     notes: z.string().max(2000).optional(),
+    /** The training plan day this session followed, e.g. "U1". */
+    planDayKey: text(1, 12).optional(),
     /** Array order is the order in the session. */
     exercises: z.array(workoutExercise).max(40),
   })

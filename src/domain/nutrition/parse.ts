@@ -303,6 +303,14 @@ export function parseMeal(text: string, customFoods: readonly Food[] = []): Pars
   return { ...(title && { title }), lines, unmatched, totals: sumNutrition(lines) };
 }
 
+/** Per-100 g values for a built-in food or dish reference, so a saved meal can rescale when edited. */
+export function per100gForRef(ref: string | undefined): Per100g | undefined {
+  const [kind, id] = ref?.split(":") ?? [];
+  if (kind === "food") return FOOD_BY_ID.get(id!)?.per100g;
+  const dish = kind === "dish" ? DISHES.find((d) => d.id === id) : undefined;
+  return dish && dishLine("", dish, ref!, { quantity: 1, unit: null, size: 1, explicit: true }).per100g;
+}
+
 /** A user's saved food in the shape the parser reads. */
 export type CustomFoodSource = { id: string; name: string; aliases?: readonly string[]; per100g: Omit<Per100g, "fiberG"> & { fiberG?: number }; pieceGrams?: number; servingGrams?: number };
 

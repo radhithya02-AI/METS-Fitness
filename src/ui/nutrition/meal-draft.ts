@@ -1,6 +1,7 @@
 import { nutrientsForGrams, type FoodAssist, type Nutrients } from "@/domain/assist";
 import type { FoodItem, MealEntry } from "@/domain/meal";
 import { newId } from "@/domain/ids";
+import { per100gForRef, type LineUnit, type ParsedLine, type ParsedMeal } from "@/domain/nutrition/parse";
 import { macroKcalOf, num, str, timeOf, toInstant } from "../forms";
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
@@ -18,6 +19,8 @@ export type ItemDraft = {
   foodRefId?: string;
   matchedName?: string;
   per100g?: Nutrients;
+  /** Grams in one of `unit` (a roti, a cup), so a new amount rescales the weight. */
+  unitGrams?: number;
 };
 
 export type MealDraft = {
@@ -57,7 +60,11 @@ export const mealToDraft = (m: MealEntry): MealDraft => ({
   mealType: m.mealType,
   note: m.note ?? "",
   source: m.source,
-  items: m.items.map((i) => itemToDraft(i, i)),
+  items: m.items.map((i) => {
+    // Foods from the METS table get their per-100 g values back, so editing an amount still rescales.
+    const per100g = per100gForRef(i.foodRefId);
+    return per100g ? { ...itemToDraft(i, i, { matchedName: i.name, per100g }), unitGrams: i.grams / i.quantity } : itemToDraft(i, i);
+  }),
 });
 
 function itemToDraft(i: Pick<FoodItem, "name" | "quantity" | "unit" | "grams" | "foodRefId">, n: Partial<Nutrients> = {}, match: Pick<ItemDraft, "matchedName" | "per100g"> = {}): ItemDraft {
@@ -84,11 +91,14 @@ export function editItem(item: ItemDraft, patch: Partial<ItemDraft>): ItemDraft 
   const next = { ...item, ...patch };
   if (!item.foodRefId) return next;
   if ("name" in patch || "unit" in patch || NUTRIENT_FIELDS.some((k) => k in patch)) {
-    const { foodRefId: _r, matchedName: _m, per100g: _p, ...manual } = next;
+    const { foodRefId: _r, matchedName: _m, per100g: _p, unitGrams: _u, ...manual } = next;
     return manual;
   }
-  const grams = patch.grams === undefined ? undefined : num(patch.grams);
-  if (grams === undefined || !item.per100g) return next;
+  // A new amount moves the weight with it ("2 rotis" → "3 rotis" is 80 g → 120 g), then the nutrients follow.
+  const qty = patch.quantity === undefined ? undefined : num(patch.quantity);
+  if (qty !== undefined && item.unitGrams && patch.grams === undefined) next.grams = str(Math.round(qty * item.unitGrams * 10) / 10);
+  const grams = num(next.grams);
+  if (grams === undefined || !item.per100g || (patch.grams === undefined && qty === undefined)) return next;
   const n = nutrientsForGrams(item.per100g, grams);
   return { ...next, kcal: str(n.kcal), proteinG: str(n.proteinG), carbsG: str(n.carbsG), fatG: str(n.fatG) };
 }
@@ -128,5 +138,40 @@ export function draftToMeal(d: MealDraft): unknown {
       fatG: num(i.fatG),
       ...(i.foodRefId && { foodRefId: i.foodRefId }),
     })),
+  };
+}
+
+const MEAL_UNIT: Record<LineUnit, ItemDraft["unit"]> = {
+  g: "g", ml: "ml", piece: "piece", slice: "slice", cup: "cup", bowl: "bowl", tbsp: "tbsp", tsp: "tsp", scoop: "scoop",
+  serving: "serving", handful: "serving", clove: "piece", inch: "piece",
+};
+
+/** A line from the offline calculator as an editable form row, linked to its food so amounts rescale. */
+export function lineToItem(l: ParsedLine): ItemDraft {
+  return {
+    name: l.name,
+    quantity: str(l.quantity),
+    unit: MEAL_UNIT[l.unit],
+    grams: str(l.grams),
+    kcal: str(l.kcal),
+    proteinG: str(l.proteinG),
+    carbsG: str(l.carbsG),
+    fatG: str(l.fatG),
+    foodRefId: l.ref,
+    matchedName: l.name,
+    per100g: { kcal: l.per100g.kcal, proteinG: l.per100g.proteinG, carbsG: l.per100g.carbsG, fatG: l.per100g.fatG },
+    ...(l.quantity > 0 && { unitGrams: l.grams / l.quantity }),
+  };
+}
+
+/**
+ * Adds calculated foods to the form, replacing untouched blank rows. A recipe title ("Soya bhurji")
+ * becomes the note when there isn't one. Nutrients are computed, so the meal stays a manual entry.
+ */
+export function withCalculatedItems(d: MealDraft, meal: ParsedMeal): MealDraft {
+  return {
+    ...d,
+    note: d.note || meal.title || "",
+    items: [...d.items.filter((i) => !isBlank(i)), ...meal.lines.map(lineToItem)],
   };
 }

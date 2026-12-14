@@ -11,7 +11,10 @@ import { macroKcalOf } from "../forms";
 import { assist } from "../api-client";
 import { AssistBox } from "../components/AssistBox";
 import { isOn, useAssistStatus } from "../use-assist-status";
-import { draftToMeal, emptyItem, withAssistItems, editItem, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
+import { draftToMeal, emptyItem, withAssistItems, withCalculatedItems, editItem, MEAL_TYPES, type ItemDraft, type MealDraft } from "./meal-draft";
+import { MealCalculator } from "./MealCalculator";
+
+const isOfflineRef = (ref?: string) => Boolean(ref && /^(food|dish|custom):/.test(ref));
 
 type Props = {
   draft: MealDraft;
@@ -66,6 +69,8 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
             {(p) => <input {...p} type="time" className={inputClass} value={d.time} onChange={(e) => setD({ ...d, time: e.target.value })} />}
           </Field>
         </div>
+
+        <MealCalculator id={id("calc")} onAdd={(m) => setD((prev) => withCalculatedItems(prev, m))} />
 
         {isOn(ai, "food") && (
           <AssistBox
@@ -124,7 +129,11 @@ export function MealForm({ draft: initial, version, today, onSaved, onCancel }: 
                     {(p) => <input {...p} aria-invalid={p.invalid} inputMode="numeric" className={inputClass} value={item.kcal} placeholder={implied === undefined ? "" : String(implied)} onChange={(e) => setItem(i, { kcal: e.target.value })} />}
                   </Field>
                 </div>
-                {item.matchedName && <p className="mt-2 text-xs text-muted">USDA match: {item.matchedName}. Nutrients follow the weight.</p>}
+                {item.matchedName && (
+                  <p className="mt-2 text-xs text-muted">
+                    {isOfflineRef(item.foodRefId) ? "METS food table" : "USDA match"}: {item.matchedName}. Nutrients follow the amount and weight.
+                  </p>
+                )}
                 {d.items.length > 1 && (
                   <Button variant="ghost" className="mt-2" onClick={() => setD({ ...d, items: d.items.filter((_, j) => j !== i) })}>
                     Remove food

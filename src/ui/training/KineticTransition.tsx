@@ -33,7 +33,8 @@ export function KineticTransition({ title, schedule, onDone }: { title: string; 
     };
   }, []);
 
-  const letters = [...title];
+  const words = title.split(/\s+/);
+  const offsets = words.map((_, w) => words.slice(0, w).reduce((n, x) => n + x.length, 0));
   return (
     <div role="dialog" aria-modal="true" aria-label={`Entering ${title}`} className="warp fixed inset-0 z-50 grid place-items-center overflow-hidden bg-canvas" onClick={() => done.current()}>
       <svg className="warp-rays absolute inset-0 size-full" viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -63,10 +64,16 @@ export function KineticTransition({ title, schedule, onDone }: { title: string; 
 
       <div className="relative z-10 px-6 text-center">
         <p className="warp-eyebrow eyebrow text-accent">Entering a new world of fitness</p>
-        <h2 className="mt-3 font-display text-5xl leading-[0.95] sm:text-7xl lg:text-8xl" aria-hidden="true">
-          {letters.map((ch, i) => (
-            <span key={i} className="warp-letter inline-block" style={v({ "--i": i })}>
-              {ch === " " ? " " : ch}
+        <h2 className="mt-3 font-display text-[clamp(2.5rem,11vw,6rem)] leading-[0.95]" aria-hidden="true">
+          {words.map((word, w) => (
+            // Letters animate one by one, but a word never breaks across lines.
+            <span key={w} className="inline-block whitespace-nowrap">
+              {[...word].map((ch, i) => (
+                <span key={i} className="warp-letter inline-block" style={v({ "--i": offsets[w]! + i })}>
+                  {ch}
+                </span>
+              ))}
+              {w < words.length - 1 && "\u00a0"}
             </span>
           ))}
         </h2>

@@ -295,6 +295,10 @@ body::before {
  * Split chosen: the "new world" warp (KineticTransition.tsx). Streaks race outward as dash offsets on
  * SVG lines, shock rings scale out, letters rise in. Only transform, opacity and dash offset animate.
  */
+/* Streaks emerge around the title rather than through it. */
+.warp-rays {
+  mask-image: radial-gradient(circle at center, transparent 9%, black 30%);
+}
 .warp-ray {
   stroke-dasharray: 70 2000;
   stroke-dashoffset: 70;

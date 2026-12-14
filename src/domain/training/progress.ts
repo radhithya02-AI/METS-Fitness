@@ -72,11 +72,15 @@ export function weeklyVolume(workouts: readonly WorkoutSession[], today: string,
   return out;
 }
 
-/** Change from the first to the last of two equal halves: positive when volume is rising. */
+/**
+ * Volume of the last two full weeks against the two before them, in percent: positive when rising. The
+ * current week is left out because it isn't finished. Null without volume in the earlier pair.
+ */
 export function volumeTrendPct(weeks: readonly VolumeWeek[]): number | null {
-  const half = Math.floor(weeks.length / 2);
-  const before = weeks.slice(0, half).reduce((s, w) => s + w.volumeKg, 0);
-  const after = weeks.slice(weeks.length - half).reduce((s, w) => s + w.volumeKg, 0);
+  const full = weeks.slice(0, -1);
+  const sum = (ws: readonly VolumeWeek[]) => ws.reduce((s, w) => s + w.volumeKg, 0);
+  const after = sum(full.slice(-2));
+  const before = sum(full.slice(-4, -2));
   return before > 0 ? Math.round(((after - before) / before) * 100) : null;
 }
 

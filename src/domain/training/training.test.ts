@@ -173,10 +173,11 @@ describe("progress alignment", () => {
   });
 
   it("sums weekly volume and its trend", () => {
-    const weeks = weeklyVolume([w("2026-11-24"), w("2026-12-08"), w("2026-12-09"), w("2026-12-10", "planned"), w("2025-01-01")], "2026-12-14", 4);
-    expect(weeks.map((x) => x.sessions)).toEqual([1, 0, 2, 0]);
+    const weeks = weeklyVolume([w("2026-11-10"), w("2026-11-24"), w("2026-12-08"), w("2026-12-09"), w("2026-12-10", "planned"), w("2026-12-14"), w("2025-01-01")], "2026-12-14", 6);
+    expect(weeks.map((x) => x.sessions)).toEqual([1, 0, 1, 0, 2, 1]);
     expect(weeks[0]!.volumeKg).toBe(960);
     expect(weeks[0]!.workingSets).toBe(2);
+    // Last two full weeks (0 + 2 sessions) against the two before (0 + 1); this week is ignored.
     expect(volumeTrendPct(weeks)).toBe(100);
     expect(volumeTrendPct(weeklyVolume([], "2026-12-14"))).toBeNull();
   });

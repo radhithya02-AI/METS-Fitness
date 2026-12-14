@@ -223,7 +223,15 @@ function PathChoice({ split, prefs, busy, error, onCoach, onManual, onBack }: { 
         <div className="card lift flex flex-col p-5" style={stagger(1)}>
           <Hammer className="size-6 text-trend" aria-hidden="true" />
           <h3 className="mt-3 text-xl font-bold">Manual plan on {split.name}</h3>
-          <p className="mt-1 flex-1 text-sm text-muted">Keep the split&apos;s {preview.days.length} days and weekly rhythm, and choose every exercise, set and rep range yourself. Suggestions are one tap away.</p>
+          <p className="mt-1 text-sm text-muted">Keep the split&apos;s {preview.days.length} days and weekly rhythm, and choose every exercise, set and rep range yourself. Suggestions are one tap away.</p>
+          <ul className="mt-4 flex-1 space-y-2 text-sm">
+            {preview.days.map((d) => (
+              <li key={d.key}>
+                <span className="font-semibold">{d.name}</span>
+                <span className="text-muted capitalize"> · {d.muscles.join(", ")}</span>
+              </li>
+            ))}
+          </ul>
           <Button className="mt-5" disabled={busy} onClick={onManual}>
             Build it myself
           </Button>

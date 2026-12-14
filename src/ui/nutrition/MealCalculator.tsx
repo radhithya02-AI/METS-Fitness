@@ -26,16 +26,16 @@ function Line({ l, nested = false }: { l: ParsedLine; nested?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <li className={nested ? "py-1.5 pl-4 text-xs" : "py-2.5"}>
-      <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5">
-        <div className="min-w-0">
-          <p className={`truncate ${nested ? "text-muted" : "font-semibold"}`}>{l.name}</p>
-          <p className="font-mono text-2xs text-muted">{amountOf(l)}</p>
-        </div>
-        <p className="text-right font-mono text-xs tabular-nums">
-          <span className="text-ink">{l.kcal} kcal</span>
-          <span className="ml-2 text-protein">{fmt(l.proteinG)}P</span>
-          <span className="ml-1.5 text-carbs">{fmt(l.carbsG)}C</span>
-          <span className="ml-1.5 text-fat">{fmt(l.fatG)}F</span>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className={nested ? "text-muted" : "font-semibold"}>{l.name}</p>
+        <p className="shrink-0 font-mono text-xs tabular-nums text-ink">{l.kcal} kcal</p>
+      </div>
+      <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
+        <p className="font-mono text-2xs text-muted">{amountOf(l)}</p>
+        <p className="font-mono text-2xs tabular-nums">
+          <span className="text-protein">{fmt(l.proteinG)} P</span>
+          <span className="ml-2 text-carbs">{fmt(l.carbsG)} C</span>
+          <span className="ml-2 text-fat">{fmt(l.fatG)} F</span>
         </p>
       </div>
       {l.assumption && <p className="mt-1 text-2xs text-muted">{l.assumption}</p>}
@@ -123,7 +123,7 @@ export function MealCalculator({ id, onAdd }: { id: string; onAdd: (meal: Parsed
   const has = meal && meal.lines.length > 0;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-accent/40 bg-accent-soft/40 p-4">
+    <div className="@container space-y-3 rounded-2xl border border-accent/40 bg-accent-soft/40 p-4">
       <Field id={id} label="Calculate from ingredients" hint="Works offline. Try a dish name, a list, or a recipe with a colon.">
         {(p) => (
           <textarea
@@ -158,7 +158,7 @@ export function MealCalculator({ id, onAdd }: { id: string; onAdd: (meal: Parsed
                   <Line key={`${l.ref}-${i}`} l={l} />
                 ))}
               </ul>
-              <dl className="mt-3 grid grid-cols-4 gap-2 border-t border-line pt-3">
+              <dl className="mt-3 grid grid-cols-2 gap-x-2 gap-y-3 border-t border-line pt-3 @md:grid-cols-4">
                 {TOTALS.map(([k, label, color, d]) => (
                   <div key={k} className="flex flex-col-reverse gap-1">
                     <dt className="eyebrow flex items-center gap-1.5">

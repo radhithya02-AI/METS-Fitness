@@ -87,9 +87,9 @@ export function PlanAlignment({ today, units, goalRateKgPerWeek }: { today: stri
               <p className="mt-1 text-xs text-muted">
                 {adh.done} of {adh.planned} sessions · this week {week.completed}/{week.planned}
               </p>
-              <ol className="mt-3 flex h-16 items-end gap-2" aria-label="Sessions per week">
+              <ol className="mt-3 flex h-16 gap-2" aria-label="Sessions per week">
                 {adh.weeks.map((x, i) => (
-                  <li key={x.weekStart} className="flex flex-1 flex-col items-center gap-1" aria-label={`Week of ${formatDay(x.weekStart, today)}: ${x.done} of ${x.planned}`}>
+                  <li key={x.weekStart} className="flex h-full flex-1 flex-col items-center gap-1" aria-label={`Week of ${formatDay(x.weekStart, today)}: ${x.done} of ${x.planned}`}>
                     <div className="relative w-full flex-1 overflow-hidden rounded-lg border border-line">
                       <div className="grow-y absolute inset-x-0 bottom-0 rounded-md bg-accent" style={{ ...stagger(i), height: `${x.planned ? (x.done / x.planned) * 100 : 0}%` }} />
                     </div>
@@ -113,10 +113,10 @@ export function PlanAlignment({ today, units, goalRateKgPerWeek }: { today: stri
 
         <Stat label={`Weekly volume, ${WEEKS} weeks`} index={1}>
           <p className="font-numeric text-4xl leading-none">
-            {fmt(displayWeight(vol.at(-1)!.volumeKg, units).value, 0)}
-            <span className="unit ml-1 text-base">{w} this week</span>
+            {fmt(displayWeight(vol.at(-2)!.volumeKg, units).value, 0)}
+            <span className="unit ml-1 text-base">{w} last week</span>
           </p>
-          <p className="mt-1 text-xs text-muted">{trend === null ? "Log a few weeks of lifts to see a trend." : `${signed(trend, 0)}% over the last 4 weeks against the 4 before.`}</p>
+          <p className="mt-1 text-xs text-muted">{trend === null ? "Log a few weeks of lifts to see a trend." : `${signed(trend, 0)}% over the last 2 full weeks against the 2 before. This week so far: ${fmt(displayWeight(vol.at(-1)!.volumeKg, units).value, 0)} ${w}.`}</p>
           <ol className="mt-3 flex h-16 items-end gap-1.5" aria-label="Volume per week">
             {vol.map((x, i) => (
               <li key={x.weekStart} className="flex h-full flex-1 items-end" aria-label={`Week of ${formatDay(x.weekStart, today)}: ${fmt(displayWeight(x.volumeKg, units).value, 0)} ${w}, ${x.workingSets} sets`}>

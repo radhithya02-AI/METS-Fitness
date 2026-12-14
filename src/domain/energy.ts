@@ -71,6 +71,7 @@ export type TargetPlan = Omit<NutritionTarget, "id"> & {
 };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const kcalText = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /**
  * Suggested daily targets from the profile and today's weight:
@@ -86,16 +87,16 @@ export function targetPlan(p: UserProfile, weightKg: number, today: string): Tar
   let delta = requested;
   if (requested < -MAX_DEFICIT_SHARE * tdee) {
     delta = -MAX_DEFICIT_SHARE * tdee;
-    notes.push({ code: "deficit_capped", message: `Your rate needs a ${Math.round(-requested)} kcal daily deficit. It's capped at 25% of TDEE (${Math.round(-delta)} kcal) to protect muscle and energy.` });
+    notes.push({ code: "deficit_capped", message: `Your rate needs a ${kcalText(-requested)} kcal daily deficit. It's capped at 25% of TDEE (${kcalText(-delta)} kcal) to protect muscle and energy.` });
   } else if (requested > MAX_SURPLUS_SHARE * tdee) {
     delta = MAX_SURPLUS_SHARE * tdee;
-    notes.push({ code: "surplus_capped", message: `Your rate needs a ${Math.round(requested)} kcal daily surplus. A lean bulk is capped at 15% of TDEE (${Math.round(delta)} kcal) to limit fat gain.` });
+    notes.push({ code: "surplus_capped", message: `Your rate needs a ${kcalText(requested)} kcal daily surplus. A lean bulk is capped at 15% of TDEE (${kcalText(delta)} kcal) to limit fat gain.` });
   }
   const floor = MIN_KCAL[p.sexForEnergyCalc];
   let kcal = Math.round(Math.min(MAX_TARGET_KCAL, tdee + delta));
   if (kcal < floor) {
     kcal = floor;
-    notes.push({ code: "floor_applied", message: `Raised to ${floor} kcal, the lowest target that's safe without medical supervision.` });
+    notes.push({ code: "floor_applied", message: `Raised to ${kcalText(floor)} kcal, the lowest target that's safe without medical supervision.` });
   }
 
   const referenceKg = referenceWeightKg(p.heightCm, weightKg);

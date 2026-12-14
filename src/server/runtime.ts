@@ -22,7 +22,7 @@ function getRuntime(): Runtime {
   const db = DATABASE_URL ? connect(DATABASE_URL) : null;
   const auth =
     db && BETTER_AUTH_SECRET && BETTER_AUTH_SECRET.length >= MIN_SECRET_LENGTH && BETTER_AUTH_URL
-      ? createAuth(db, { secret: BETTER_AUTH_SECRET, baseURL: BETTER_AUTH_URL, ipHeader: AUTH_IP_HEADER })
+      ? createAuth(db, { secret: BETTER_AUTH_SECRET, baseURL: BETTER_AUTH_URL, ipHeader: AUTH_IP_HEADER || undefined })
       : null;
   runtime = {
     auth,

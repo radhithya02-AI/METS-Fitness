@@ -53,7 +53,8 @@ describe("energy", () => {
     const p = userProfileInput.parse(profile());
     const t = suggestTargets(p, 82, "2026-12-12");
     expect(t.kcal).toBeGreaterThan(1200);
-    expect(t.proteinG).toBe(148);
+    // Losing: 2.0 g/kg.
+    expect(t.proteinG).toBe(164);
     expect(nutritionTargetInput.safeParse({ ...t, id: profile().id }).success).toBe(true);
   });
   it("never suggests below 1200 kcal", () => {

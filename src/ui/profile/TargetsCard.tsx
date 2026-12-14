@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { energyEstimate, suggestTargets } from "@/domain/energy";
+import { energyEstimate, suggestTargets, targetPlan } from "@/domain/energy";
 import type { Stored } from "@/domain/entities";
 import { targetFor, type NutritionTarget } from "@/domain/profile";
 import type { Warning } from "@/domain/result";
@@ -49,6 +49,7 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
   const { save, saving, error, fieldError } = useSave("targets");
 
   const estimate = weightKg !== undefined && weightKg >= 25 ? energyEstimate(profile, weightKg, today) : null;
+  const plan = estimate && targetPlan(profile, weightKg!, today);
   const suggested = estimate && suggestTargets(profile, weightKg!, today);
 
   async function apply(draft: TargetDraft, mode: NutritionTarget["mode"]) {
@@ -81,9 +82,23 @@ export function TargetsCard({ profile, targets, latestWeight, today, onSaved }: 
               <Row label="Daily energy use (TDEE)" value={`${fmt(estimate.tdeeKcal, 0)} kcal`} />
               <Row label="Suggested calories" value={`${fmt(suggested.kcal, 0)} kcal`} strong />
               <Row label="Protein · carbs · fat" value={`${suggested.proteinG} · ${suggested.carbsG} · ${suggested.fatG} g`} />
+              {plan && (
+                <>
+                  <Row label="Daily change from TDEE" value={`${plan.appliedDeltaKcal > 0 ? "+" : ""}${fmt(plan.appliedDeltaKcal, 0)} kcal`} />
+                  <Row label="Expected pace" value={`${plan.expectedKgPerWeek > 0 ? "+" : ""}${fmt(displayWeight(Math.abs(plan.expectedKgPerWeek), units).value * Math.sign(plan.expectedKgPerWeek), 2)} ${unitLabels(units).weight}/week`} />
+                  <Row label="Protein · fat per kg" value={`${fmt(plan.proteinPerKg)} · ${fmt(plan.fatPerKg)} g/kg`} />
+                </>
+              )}
             </dl>
           ) : (
             <p className="mt-2 text-sm text-muted">Add your weight to see the estimate.</p>
+          )}
+          {plan && plan.notes.length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-xs text-muted" aria-label="How the suggestion was adjusted">
+              {plan.notes.map((n) => (
+                <li key={n.code} className="rounded-xl border border-line px-3 py-2">{n.message}</li>
+              ))}
+            </ul>
           )}
           {suggested && (
             <Button variant="primary" className="mt-3" disabled={saving} onClick={() => apply(targetToDraft(suggested), "computed")}>

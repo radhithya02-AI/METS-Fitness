@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fixed, logFields, round } from "./base";
 import type { Warning } from "./result";
-import { addDays } from "./time";
+import { addDays, daysBetween } from "./time";
 
 export const weightLogInput = z.object({
   ...logFields,
@@ -51,4 +51,17 @@ export function weightSeries(logs: readonly WeightLog[]): WeightPoint[] {
 /** Change in trend weight between the first and last points, or null with fewer than two days. */
 export function trendChangeKg(series: readonly WeightPoint[]): number | null {
   return series.length > 1 ? round(series.at(-1)!.trendKg - series[0]!.trendKg, 2) : null;
+}
+
+/** Least-squares slope of daily weights in kg per day, or null unless the readings span `minSpanDays`. */
+export function slopeKgPerDay(daily: ReadonlyMap<string, number>, minSpanDays: number): number | null {
+  const first = daily.keys().next().value;
+  if (first === undefined) return null;
+  const points = [...daily].map(([d, kg]) => ({ x: daysBetween(first, d), y: kg }));
+  if (points.length < 2 || points.at(-1)!.x < minSpanDays) return null;
+  const mx = points.reduce((s, p) => s + p.x, 0) / points.length;
+  const my = points.reduce((s, p) => s + p.y, 0) / points.length;
+  const sxy = points.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0);
+  const sxx = points.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+  return sxy / sxx;
 }

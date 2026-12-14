@@ -80,8 +80,9 @@ const kcalText = (n: number) => Math.round(n).toLocaleString("en-US");
  * 3. Never below the sex-specific minimum (1,500 / 1,200 kcal).
  * 4. Protein and fat from g/kg of reference weight (fat held to 20-35% of calories); carbs fill the rest.
  */
-export function targetPlan(p: UserProfile, weightKg: number, today: string): TargetPlan {
-  const tdee = rawEstimate(p, weightKg, today).total;
+export function targetPlan(p: UserProfile, weightKg: number, today: string, measuredTdee?: number): TargetPlan {
+  // A measured TDEE (see coaching/adaptive.ts) replaces the formula when there is enough logged data.
+  const tdee = measuredTdee ?? rawEstimate(p, weightKg, today).total;
   const notes: TargetNote[] = [];
   const requested = (p.goalRateKgPerWeek * KCAL_PER_KG) / 7;
   let delta = requested;
@@ -130,7 +131,7 @@ export function targetPlan(p: UserProfile, weightKg: number, today: string): Tar
 }
 
 /** The suggestion as a storable target (no explanation fields). */
-export function suggestTargets(p: UserProfile, weightKg: number, today: string): Omit<NutritionTarget, "id"> {
-  const { effectiveFrom, kcal, proteinG, carbsG, fatG, mode } = targetPlan(p, weightKg, today);
+export function suggestTargets(p: UserProfile, weightKg: number, today: string, measuredTdee?: number): Omit<NutritionTarget, "id"> {
+  const { effectiveFrom, kcal, proteinG, carbsG, fatG, mode } = targetPlan(p, weightKg, today, measuredTdee);
   return { effectiveFrom, kcal, proteinG, carbsG, fatG, mode };
 }

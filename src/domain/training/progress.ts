@@ -2,7 +2,7 @@ import { round } from "../base";
 import type { MealEntry } from "../meal";
 import { targetFor, type NutritionTarget, type UserProfile } from "../profile";
 import { addDays, daysBetween } from "../time";
-import { dailyWeights, type WeightLog } from "../weight";
+import { dailyWeights, slopeKgPerDay, type WeightLog } from "../weight";
 import { sessionTotals, type WorkoutSession } from "../workout";
 import { planDayOn, weekStart, type TrainingPlan } from "./plan";
 
@@ -123,7 +123,7 @@ export function alignment(args: { profile: Pick<UserProfile, "goalRateKgPerWeek"
   const avgKcal = avg("kcal");
   const avgProteinG = avg("proteinG");
   const target = targetFor(args.today, args.targets);
-  const weightKgPerWeek = weeklySlope(dailyWeights(args.weights.filter((w) => w.localDate >= from && w.localDate <= args.today)));
+  const weightKgPerWeek = weeklyChange(dailyWeights(args.weights.filter((w) => w.localDate >= from && w.localDate <= args.today)));
   const goal = args.profile.goalRateKgPerWeek;
   return {
     loggedDays: logged.length,
@@ -138,18 +138,11 @@ export function alignment(args: { profile: Pick<UserProfile, "goalRateKgPerWeek"
   };
 }
 
-const MIN_SPAN_DAYS = 6;
-
-/** Least-squares slope of daily weights, kg per week. Needs readings at least 6 days apart. */
-function weeklySlope(daily: ReadonlyMap<string, number>): number | null {
-  const points = [...daily].map(([d, kg]) => ({ x: daysBetween([...daily.keys()][0]!, d), y: kg }));
-  if (points.length < 2 || points.at(-1)!.x < MIN_SPAN_DAYS) return null;
-  const mx = points.reduce((s, p) => s + p.x, 0) / points.length;
-  const my = points.reduce((s, p) => s + p.y, 0) / points.length;
-  const sxy = points.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0);
-  const sxx = points.reduce((s, p) => s + (p.x - mx) ** 2, 0);
-  return round((sxy / sxx) * 7, 2);
-}
+/** Weight change per week from readings at least 6 days apart. */
+const weeklyChange = (daily: ReadonlyMap<string, number>) => {
+  const slope = slopeKgPerDay(daily, 6);
+  return slope === null ? null : round(slope * 7, 2);
+};
 
 function paceOf(actual: number | null, goal: number): Alignment["pace"] {
   if (actual === null) return "unknown";

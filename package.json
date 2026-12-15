@@ -1,6 +1,6 @@
 {
   "name": "mets-fitness",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,7 +17,9 @@
     "deadcode": "knip",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "check": "npm run typecheck && npm run deps:check && npm run deadcode && npm run test"
+    "check": "npm run typecheck && npm run deps:check && npm run deadcode && npm run test",
+    "e2e": "node e2e/journey.mjs",
+    "eval:offline": "vitest run src/server/evals/evals.test.ts --coverage.enabled=false"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -48,6 +50,7 @@
     "drizzle-kit": "^0.31.11",
     "jsdom": "^31.2.0",
     "knip": "^6.55.0",
+    "playwright-core": "^1.63.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",

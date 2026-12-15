@@ -5,3 +5,6 @@ next-env.d.ts
 *.tsbuildinfo
 .env*
 !.env.example
+e2e-failure-*.png
+docs/media/.video/
+.next/standalone/

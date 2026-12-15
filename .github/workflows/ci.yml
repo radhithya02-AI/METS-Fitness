@@ -1,10 +1,23 @@
 name: CI
+
 on:
   push:
   pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  check:
+  verify:
+    name: Typecheck, tests, evals, build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -12,5 +25,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Module boundaries
+        run: npm run deps:check
+      - name: Dead code
+        run: npm run deadcode
+      - name: Unit and functional tests (PGlite, coverage gates)
+        run: npm test
+      - name: Offline evals (no API keys)
+        run: npm run eval:offline
+      - name: Production build
+        run: npm run build

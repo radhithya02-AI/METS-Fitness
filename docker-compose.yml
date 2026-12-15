@@ -1,0 +1,44 @@
+# Local production stack: Postgres + migrations + METS on http://localhost:3000.
+#   BETTER_AUTH_SECRET=$(openssl rand -base64 32) docker compose up --build
+# No API keys are needed. Add ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / FDC_API_KEY to turn on the optional assistants.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mets
+      POSTGRES_PASSWORD: mets
+      POSTGRES_DB: mets
+    volumes:
+      - mets-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mets -d mets"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: builder }
+    command: ["npx", "drizzle-kit", "migrate"]
+    environment:
+      DATABASE_URL: postgres://mets:mets@db:5432/mets
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://mets:mets@db:5432/mets
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET (openssl rand -base64 32)}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      AUTH_IP_HEADER: ${AUTH_IP_HEADER:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      FDC_API_KEY: ${FDC_API_KEY:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  mets-db:

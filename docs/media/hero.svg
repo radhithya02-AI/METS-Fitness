@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="t d">
+  <title id="t">METS Fitness</title>
+  <desc id="d">An energy ring orbits the METS wordmark: workouts, nutrition and progress in one offline-first coach.</desc>
+  <defs>
+    <radialGradient id="glow" cx="0.27" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#C6FF00" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#C6FF00" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#0A0B0D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="0.38" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#eaff9a"/>
+      <stop offset="0.45" stop-color="#C6FF00"/>
+      <stop offset="1" stop-color="#3b6a00"/>
+    </radialGradient>
+    <linearGradient id="sweep" x1="0" x2="1">
+      <stop offset="0" stop-color="#C6FF00" stop-opacity="0"/>
+      <stop offset="1" stop-color="#C6FF00"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+    <style>
+      .spin { transform-origin: 320px 210px; animation: spin 9s linear infinite; }
+      .spin-rev { transform-origin: 320px 210px; animation: spin 14s linear infinite reverse; }
+      .spin-slow { transform-origin: 320px 210px; animation: spin 22s linear infinite; }
+      .pulse { transform-origin: 320px 210px; animation: pulse 2.4s ease-in-out infinite; }
+      .ring-draw { stroke-dasharray: 520 1000; animation: draw 3.2s cubic-bezier(.6,0,.2,1) infinite alternate; }
+      .letter { opacity: 0; animation: rise .7s cubic-bezier(.2,.9,.2,1.2) forwards; }
+      .l1 { animation-delay: .1s } .l2 { animation-delay: .2s } .l3 { animation-delay: .3s } .l4 { animation-delay: .4s }
+      .tag { opacity: 0; animation: fade .8s ease-out .9s forwards; }
+      .chip { opacity: 0; animation: fade .6s ease-out forwards; }
+      .c1 { animation-delay: 1.2s } .c2 { animation-delay: 1.35s } .c3 { animation-delay: 1.5s } .c4 { animation-delay: 1.65s }
+      .ray { stroke-dasharray: 40 400; animation: ray 2.6s linear infinite; }
+      .r2 { animation-delay: .9s } .r3 { animation-delay: 1.7s }
+      @keyframes spin { to { transform: rotate(360deg) } }
+      @keyframes pulse { 50% { transform: scale(1.06) } }
+      @keyframes draw { from { stroke-dashoffset: 520 } to { stroke-dashoffset: 40 } }
+      @keyframes rise { from { opacity: 0; transform: translateY(26px) skewX(-12deg) } to { opacity: 1; transform: none } }
+      @keyframes fade { to { opacity: 1 } }
+      @keyframes ray { from { stroke-dashoffset: 440 } to { stroke-dashoffset: 0 } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; opacity: 1 !important } }
+    </style>
+  </defs>
+
+  <rect width="1200" height="420" rx="28" fill="#0A0B0D"/>
+  <rect width="1200" height="420" rx="28" fill="url(#grid)"/>
+  <rect width="1200" height="420" rx="28" fill="url(#glow)"/>
+
+  <!-- speed rays -->
+  <g stroke-linecap="round" stroke-width="2" fill="none">
+    <path class="ray" d="M1170 40 L960 78" stroke="#C6FF00" stroke-opacity=".5"/>
+    <path class="ray r2" d="M1170 384 L940 350" stroke="#38d9ff" stroke-opacity=".45"/>
+    <path class="ray r3" d="M1170 200 L1040 200" stroke="#ff7a45" stroke-opacity=".45"/>
+  </g>
+
+  <!-- orbiting energy rings -->
+  <circle cx="320" cy="210" r="150" fill="none" stroke="#1b1e23" stroke-width="2"/>
+  <g class="spin-slow">
+    <circle cx="320" cy="210" r="150" fill="none" stroke="#C6FF00" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 14"/>
+  </g>
+  <circle cx="320" cy="210" r="118" fill="none" stroke="#16191d" stroke-width="16"/>
+  <g class="spin">
+    <circle class="ring-draw" cx="320" cy="210" r="118" fill="none" stroke="url(#sweep)" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="438" cy="210" r="9" fill="#f4f6f8"/>
+  </g>
+  <circle cx="320" cy="210" r="86" fill="none" stroke="#16191d" stroke-width="10"/>
+  <g class="spin-rev">
+    <circle cx="320" cy="210" r="86" fill="none" stroke="#ff4d6d" stroke-width="10" stroke-linecap="round" stroke-dasharray="190 400"/>
+  </g>
+  <circle cx="320" cy="210" r="62" fill="none" stroke="#16191d" stroke-width="8"/>
+  <g class="spin">
+    <circle cx="320" cy="210" r="62" fill="none" stroke="#ffc53d" stroke-width="8" stroke-linecap="round" stroke-dasharray="120 400"/>
+  </g>
+  <g class="pulse">
+    <circle cx="320" cy="210" r="36" fill="url(#core)"/>
+    <circle cx="308" cy="196" r="8" fill="#ffffff" fill-opacity=".55"/>
+  </g>
+
+  <!-- kinetic wordmark -->
+  <text class="tag" x="560" y="128" fill="#C6FF00" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" letter-spacing="5">ENTERING A NEW WORLD OF FITNESS</text>
+  <g font-family="Archivo, 'Archivo Black', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="132" fill="#f4f6f8" letter-spacing="-2">
+    <text class="letter l1" x="552" y="258">M</text>
+    <text class="letter l2" x="682" y="258">E</text>
+    <text class="letter l3" x="778" y="258">T</text>
+    <text class="letter l4" x="868" y="258" fill="#C6FF00">S</text>
+  </g>
+  <g font-family="JetBrains Mono, ui-monospace, Menlo, monospace" font-size="13" fill="#c9cdd3">
+    <g class="chip c1"><rect x="558" y="298" width="141" height="34" rx="17" fill="#15181c" stroke="#2a2e35"/><text x="574" y="320">3D energy core</text></g>
+    <g class="chip c2"><rect x="709" y="298" width="133" height="34" rx="17" fill="#15181c" stroke="#2a2e35"/><text x="725" y="320">ranked splits</text></g>
+    <g class="chip c3"><rect x="852" y="298" width="165" height="34" rx="17" fill="#15181c" stroke="#2a2e35"/><text x="868" y="320">offline nutrition</text></g>
+    <g class="chip c4"><rect x="1027" y="298" width="141" height="34" rx="17" fill="#C6FF00"/><text x="1043" y="320" fill="#0A0B0D">zero paid keys</text></g>
+  </g>
+</svg>

@@ -5,7 +5,7 @@ import * as tables from "@/data/tables";
 import { testDb } from "@/test/db";
 import { habit, meal, profile, weight } from "@/test/fixtures";
 import { createApi } from "./api";
-import { createAuth, sessionAuth, type Auth } from "./auth";
+import { authEnv, createAuth, sessionAuth, type Auth } from "./auth";
 
 const ORIGIN = "http://test";
 let auth: Auth;
@@ -132,3 +132,11 @@ describe("account deletion", () => {
   });
 });
 
+
+describe("authEnv", () => {
+  it("uses explicit values first, then Vercel's production domain and header", () => {
+    expect(authEnv({ BETTER_AUTH_URL: "https://mets.in", AUTH_IP_HEADER: "x-real-ip", VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "mets.vercel.app" })).toEqual({ baseURL: "https://mets.in", ipHeader: "x-real-ip" });
+    expect(authEnv({ BETTER_AUTH_URL: "", AUTH_IP_HEADER: " ", VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "mets.vercel.app" })).toEqual({ baseURL: "https://mets.vercel.app", ipHeader: "x-vercel-forwarded-for" });
+    expect(authEnv({})).toEqual({ baseURL: undefined, ipHeader: undefined });
+  });
+});

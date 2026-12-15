@@ -1,6 +1,6 @@
 {
   "name": "mets-fitness",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,7 +19,8 @@
     "db:migrate": "drizzle-kit migrate",
     "check": "npm run typecheck && npm run deps:check && npm run deadcode && npm run test",
     "e2e": "node e2e/journey.mjs",
-    "eval:offline": "vitest run src/server/evals/evals.test.ts --coverage.enabled=false"
+    "eval:offline": "vitest run src/server/evals/evals.test.ts --coverage.enabled=false",
+    "build:vercel": "if [ \"$VERCEL_ENV\" = production ]; then npm run db:migrate; fi && next build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

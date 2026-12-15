@@ -26,16 +26,35 @@ standalone Next.js build on port 3000 as a non-root user with a health check. Pu
 
 The image alone: `docker build -t mets .` then run it with the three variables.
 
-## Vercel
+## Vercel (free Hobby plan + free Neon Postgres)
 
-1. Create a Postgres database (Neon, Supabase or Vercel Postgres) and copy its connection string.
-2. Import the repository in Vercel. `vercel.json` already sets the Next.js build.
-3. Add `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (your Vercel domain) and
-   `AUTH_IP_HEADER=x-vercel-forwarded-for` under Project Settings → Environment Variables.
-4. Run the migrations from your machine: `DATABASE_URL=<production url> npm run db:migrate`.
-5. Deploy.
+On Vercel only two variables are needed. `BETTER_AUTH_URL` defaults to the production domain
+(`VERCEL_PROJECT_PRODUCTION_URL`) and `AUTH_IP_HEADER` to `x-vercel-forwarded-for`. Production builds run the
+database migrations first (`npm run build:vercel`), so there is no separate migrate step.
+
+1. Import the GitHub repository at https://vercel.com/new (Framework: Next.js; `vercel.json` sets the rest).
+2. In the project, open **Storage → Create Database → Neon** (free tier) and connect it to Production. This adds
+   `DATABASE_URL`.
+3. Under **Settings → Environment Variables**, add `BETTER_AUTH_SECRET` for Production with the output of
+   `openssl rand -base64 32` (or any 32+ random characters).
+4. **Deployments → Redeploy** the latest production deployment. Every push to `main` deploys again.
+
+With the CLI instead: `npx vercel login`, `npx vercel link`, `npx vercel integration add neon`,
+`npx vercel env add BETTER_AUTH_SECRET production`, `npx vercel deploy --prod`.
 
 Use a pooled connection string for serverless hosts; the client opens up to 10 connections per instance.
+
+## Custom domain (e.g. mets.in)
+
+1. Own the domain at a registrar (GoDaddy, Namecheap, Cloudflare, BigRock…).
+2. In Vercel: **Settings → Domains → Add** `mets.in` and `www.mets.in`.
+3. At the registrar's DNS, add the records Vercel shows. Usually:
+   - apex `mets.in`: `A` record, host `@`, value `76.76.21.21`
+   - `www.mets.in`: `CNAME` record, host `www`, value `cname.vercel-dns.com`
+
+   Vercel may show a project-specific value instead; use exactly what it displays. HTTPS is issued
+   automatically once DNS resolves (minutes to a few hours).
+4. Set `BETTER_AUTH_URL=https://mets.in` in Production and redeploy, so sign-in accepts the new origin.
 
 ## Before going live
 

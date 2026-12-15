@@ -70,3 +70,17 @@ export function sessionAuth(auth: Auth): Authenticate {
     return session ? ok(session.user.id) : fail("unauthorized", "Please sign in.");
   };
 }
+
+type Env = Record<string, string | undefined>;
+
+/**
+ * Public origin and client-IP header from the environment. Explicit values win. On Vercel they default to the
+ * production domain and Vercel's own forwarded-for header, so a deploy needs only DATABASE_URL and a secret.
+ */
+export function authEnv(env: Env): { baseURL: string | undefined; ipHeader: string | undefined } {
+  const vercelHost = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  return {
+    baseURL: env.BETTER_AUTH_URL?.trim() || (vercelHost ? `https://${vercelHost}` : undefined),
+    ipHeader: env.AUTH_IP_HEADER?.trim() || (env.VERCEL ? "x-vercel-forwarded-for" : undefined),
+  };
+}

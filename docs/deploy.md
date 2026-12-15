@@ -28,15 +28,17 @@ The image alone: `docker build -t mets .` then run it with the three variables.
 
 ## Vercel (free Hobby plan + free Neon Postgres)
 
-On Vercel only two variables are needed. `BETTER_AUTH_URL` defaults to the production domain
-(`VERCEL_PROJECT_PRODUCTION_URL`) and `AUTH_IP_HEADER` to `x-vercel-forwarded-for`. Production builds run the
+On Vercel `AUTH_IP_HEADER` defaults to `x-vercel-forwarded-for`, and `BETTER_AUTH_URL` falls back to
+`VERCEL_PROJECT_PRODUCTION_URL`. Set `BETTER_AUTH_URL` to the exact public URL anyway (e.g.
+`https://mets-fitness.vercel.app`): on the first live deploy the fallback didn't match the domain people use, and
+sign-up was refused with "Invalid origin". Production builds run the
 database migrations first (`npm run build:vercel`), so there is no separate migrate step.
 
 1. Import the GitHub repository at https://vercel.com/new (Framework: Next.js; `vercel.json` sets the rest).
 2. In the project, open **Storage → Create Database → Neon** (free tier) and connect it to Production. This adds
    `DATABASE_URL`.
-3. Under **Settings → Environment Variables**, add `BETTER_AUTH_SECRET` for Production with the output of
-   `openssl rand -base64 32` (or any 32+ random characters).
+3. Under **Settings → Environment Variables**, add for Production: `BETTER_AUTH_SECRET` (output of
+   `openssl rand -base64 32`) and `BETTER_AUTH_URL` (your production URL).
 4. **Deployments → Redeploy** the latest production deployment. Every push to `main` deploys again.
 
 With the CLI instead: `npx vercel login`, `npx vercel link`, `npx vercel integration add neon`,

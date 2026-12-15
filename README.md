@@ -8,6 +8,10 @@
 </p>
 
 <p align="center">
+  <a href="https://mets-fitness.vercel.app"><b>▶ Live app: mets-fitness.vercel.app</b></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/radhithya02-AI/METS-Fitness/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/radhithya02-AI/METS-Fitness/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-302%20passing-C6FF00?labelColor=0A0B0D">
   <img alt="Coverage" src="https://img.shields.io/badge/coverage-97.8%25-C6FF00?labelColor=0A0B0D">

@@ -68,7 +68,7 @@ describe("starting a session from the plan", () => {
     const draft = sessionDraft(day, r.value.ids, "2026-12-14", "18:00");
     expect(draft).toMatchObject({ title: "Upper 1", planDayKey: "U1" });
     expect(draft.exercises[0]!.sets).toHaveLength(day.exercises[0]!.sets);
-    expect(draft.exercises[0]!.sets[0]!.reps).toBe(String(day.exercises[0]!.repsMax));
+    expect(draft.exercises[0]!.sets[0]!.reps).toBe(String(day.exercises[0]!.repsMin));
     const w = workoutSessionInput.parse(draftToWorkout(draft, "metric"));
     expect(w.planDayKey).toBe("U1");
     expect(workoutToDraft(w, "metric").planDayKey).toBe("U1");
@@ -129,6 +129,16 @@ describe("overload autopilot in plan sessions", () => {
     const ids = new Map(day.exercises.map((e) => [e.name, e.name === bench.name ? bench.id : newId()]));
     const d = sessionDraft(day, ids, "2026-12-14", "18:00", prog, "imperial");
     expect(d.exercises[0]!.sets[0]).toMatchObject({ reps: "6", weight: "137.8" });
-    expect(d.exercises[1]!.sets[0]).toMatchObject({ reps: String(day.exercises[1]!.repsMax), weight: "" });
+    expect(d.exercises[1]!.sets[0]).toMatchObject({ reps: String(day.exercises[1]!.repsMin), weight: "" });
+  });
+});
+
+describe("amountLabel", () => {
+  it("pluralizes count units only", async () => {
+    const { amountLabel } = await import("./forms");
+    expect(amountLabel(2, "piece")).toBe("2 pieces");
+    expect(amountLabel(1, "bowl")).toBe("1 bowl");
+    expect(amountLabel(2, "tsp")).toBe("2 tsp");
+    expect(amountLabel(150, "g")).toBe("150 g");
   });
 });

@@ -3,7 +3,7 @@ import type { DayTarget } from "./day-target";
 
 export type Insight = { id: string; tone: "good" | "nudge" | "warn"; title: string; body: string };
 
-type WeekDay = { key: string | null; name: string | null; done: boolean; isPast: boolean };
+type WeekDay = { key: string | null; name: string | null; done: boolean; isPast: boolean; beforePlan?: boolean };
 
 export type BriefInputs = {
   target: DayTarget | null;
@@ -59,7 +59,8 @@ export function coachBrief(i: BriefInputs): Insight[] {
     else if (i.hour >= 17) rest.push({ id: "session", tone: "nudge", title: `${t.dayName} still to do`, body: "Even a shorter version keeps the split's rhythm. The plan is on the Training tab." });
   }
 
-  const missed = i.week.filter((d) => d.isPast && d.key && !d.done);
+  // Days before the plan started were never asked of the person, so they are not missed.
+  const missed = i.week.filter((d) => d.isPast && d.key && !d.done && !d.beforePlan);
   const extra = i.week.filter((d) => !d.key && d.done).length;
   if (missed.length > extra) rest.push({ id: "missed", tone: "nudge", title: `Missed ${missed[0]!.name}`, body: `${missed.length - extra} session${missed.length - extra > 1 ? "s" : ""} behind this week. Move ${missed[0]!.name} onto a rest day to catch up.` });
 

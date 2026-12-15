@@ -9,10 +9,13 @@ export type NextTarget = { weightKg: number; reps: number; action: "add_load" | 
 const LOWER = /squat|deadlift|leg press|lunge|hip thrust|step-up|calf|rdl|hinge|glute bridge/i;
 const DELOAD = 0.9;
 
-/** Smallest plate jump: 5 kg for lower-body barbell lifts, 2.5 kg otherwise, and never more than 10% of the load. */
+/**
+ * Smallest real plate jump: 5 kg for lower-body lifts, 2.5 kg otherwise, stepping down to 2.5 then 1 kg
+ * when the usual jump would be more than 10% of the load. Jumps stay on plate sizes (no 4 kg steps).
+ */
 function increment(name: string, weightKg: number): number {
-  const step = LOWER.test(name) ? 5 : 2.5;
-  return Math.max(1, Math.min(step, round(weightKg * 0.1, 1)));
+  const steps = LOWER.test(name) ? [5, 2.5, 1] : [2.5, 1];
+  return steps.find((s) => s <= weightKg * 0.1) ?? 1;
 }
 
 /** Working sets of an exercise in each completed session, oldest first. */

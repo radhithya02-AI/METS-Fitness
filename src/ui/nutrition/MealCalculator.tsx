@@ -7,7 +7,7 @@ import { customFood, parseMeal, type ParsedLine, type ParsedMeal } from "@/domai
 import { api } from "../api-client";
 import { Button, Field, FormMessages, inputClass } from "../components/form";
 import { HueDot } from "../components/metric";
-import { fmt, num } from "../forms";
+import { amountLabel, fmt, num } from "../forms";
 import { useRequest } from "../use-request";
 import { useSave } from "../use-save";
 
@@ -20,7 +20,7 @@ const TOTALS = [
   ["fatG", "fat", "var(--color-fat)", 1],
 ] as const;
 
-const amountOf = (l: ParsedLine) => (l.unit === "g" || l.unit === "ml" ? `${fmt(l.quantity, 0)} ${l.unit}` : `${fmt(l.quantity, 2)} ${l.unit}${l.quantity === 1 ? "" : "s"} · ${fmt(l.grams, 0)} g`);
+const amountOf = (l: ParsedLine) => (l.unit === "g" || l.unit === "ml" ? `${fmt(l.quantity, 0)} ${l.unit}` : `${amountLabel(l.quantity, l.unit, 2)} · ${fmt(l.grams, 0)} g`);
 
 function Line({ l, nested = false }: { l: ParsedLine; nested?: boolean }) {
   const [open, setOpen] = useState(false);

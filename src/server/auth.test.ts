@@ -84,6 +84,14 @@ describe("sign-in", () => {
     expect(statuses[5]).toBe(429);
   });
 
+  it("treats a blank AUTH_IP_HEADER as unset, so a fresh setup can still sign up and sign in", async () => {
+    for (const blank of ["", "   "]) {
+      auth = createAuth(await testDb(), { secret: "test-secret-that-is-at-least-32-chars", baseURL: ORIGIN, ipHeader: blank });
+      expect((await signUp()).status).toBe(200);
+      expect((await post("/sign-in/email", { email: "adhi@example.com", password: "correct horse battery" })).status).toBe(200);
+    }
+  });
+
   it("rate-limits repeated sign-in attempts from one address", async () => {
     await signUp();
     const attempt = () => post("/sign-in/email", { email: "adhi@example.com", password: "wrong password!!" }, { "x-forwarded-for": "10.9.9.9" });

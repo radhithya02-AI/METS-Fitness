@@ -56,6 +56,8 @@ export function referenceWeightKg(heightCm: number, weightKg: number): number {
   return Math.min(weightKg, REFERENCE_BMI * m * m);
 }
 
+const CAP_SLACK_KCAL = 25;
+
 type TargetNote = { code: "deficit_capped" | "surplus_capped" | "floor_applied" | "reference_weight"; message: string };
 
 export type TargetPlan = Omit<NutritionTarget, "id"> & {
@@ -86,10 +88,11 @@ export function targetPlan(p: UserProfile, weightKg: number, today: string, meas
   const notes: TargetNote[] = [];
   const requested = (p.goalRateKgPerWeek * KCAL_PER_KG) / 7;
   let delta = requested;
-  if (requested < -MAX_DEFICIT_SHARE * tdee) {
+  // A request within a few kcal of a cap is kept as asked: capping 550 to 549 only adds noise.
+  if (requested < -MAX_DEFICIT_SHARE * tdee - CAP_SLACK_KCAL) {
     delta = -MAX_DEFICIT_SHARE * tdee;
     notes.push({ code: "deficit_capped", message: `Your rate needs a ${kcalText(-requested)} kcal daily deficit. It's capped at 25% of TDEE (${kcalText(-delta)} kcal) to protect muscle and energy.` });
-  } else if (requested > MAX_SURPLUS_SHARE * tdee) {
+  } else if (requested > MAX_SURPLUS_SHARE * tdee + CAP_SLACK_KCAL) {
     delta = MAX_SURPLUS_SHARE * tdee;
     notes.push({ code: "surplus_capped", message: `Your rate needs a ${kcalText(requested)} kcal daily surplus. A lean bulk is capped at 15% of TDEE (${kcalText(delta)} kcal) to limit fat gain.` });
   }

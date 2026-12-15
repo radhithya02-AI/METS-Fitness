@@ -49,7 +49,8 @@ export function progressionFor(plan: Pick<TrainingPlan, "days">, catalog: Catalo
 
 /**
  * A workout form pre-filled from a plan day: one exercise per planned one. Sets use the overload
- * autopilot's weight and reps when there is history, otherwise the top of the rep range.
+ * autopilot's weight and reps when there is history, otherwise the bottom of the rep range, so the
+ * first session leaves room to progress.
  */
 export function sessionDraft(day: PlanDay, ids: ReadonlyMap<string, string>, localDate: string, time: string, progression: ReadonlyMap<string, NextTarget> = new Map(), units: UnitSystem = "metric"): WorkoutDraft {
   return {
@@ -61,7 +62,7 @@ export function sessionDraft(day: PlanDay, ids: ReadonlyMap<string, string>, loc
       exerciseKind: "strength",
       sets: Array.from({ length: e.sets }, () => {
         const next = progression.get(e.name);
-        return { ...emptySet(), reps: String(next?.reps ?? e.repsMax), weight: next && next.weightKg > 0 ? str(weightForInput(next.weightKg, units)) : "" };
+        return { ...emptySet(), reps: String(next?.reps ?? e.repsMin), weight: next && next.weightKg > 0 ? str(weightForInput(next.weightKg, units)) : "" };
       }),
     })),
   };

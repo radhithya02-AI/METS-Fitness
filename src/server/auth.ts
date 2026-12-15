@@ -27,7 +27,9 @@ const MINUTE_S = 60;
  * Email and password sign-in with Better Auth. Users, sessions and password hashes live in our own
  * Postgres; sessions are opaque tokens in an httpOnly, SameSite=Lax cookie.
  */
-export function createAuth(db: Database, { ipHeader = "x-forwarded-for", ...config }: AuthConfig) {
+export function createAuth(db: Database, { ipHeader, ...config }: AuthConfig) {
+  // A blank value (e.g. copied from .env.example) falls back to the default instead of breaking sign-in.
+  const header = ipHeader?.trim() || "x-forwarded-for";
   return betterAuth({
     ...config,
     basePath: "/api/auth",
@@ -55,7 +57,7 @@ export function createAuth(db: Database, { ipHeader = "x-forwarded-for", ...conf
       customRules: { "/sign-in/email": { window: MINUTE_S, max: 5 }, "/sign-up/email": { window: MINUTE_S, max: 5 }, "/delete-user": { window: MINUTE_S, max: 5 } },
     },
     // Explicit so tests run the same origin (CSRF) check as production; Better Auth skips it under test runners by default.
-    advanced: { database: { generateId: "uuid" }, disableOriginCheck: false, ipAddress: { ipAddressHeaders: [ipHeader] } },
+    advanced: { database: { generateId: "uuid" }, disableOriginCheck: false, ipAddress: { ipAddressHeaders: [header] } },
     telemetry: { enabled: false },
   });
 }

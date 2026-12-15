@@ -54,3 +54,10 @@ export function fmt(n: number, decimals = 1): string {
   if (!f) formatters.set(decimals, (f = new Intl.NumberFormat(undefined, { maximumFractionDigits: decimals })));
   return f.format(n);
 }
+
+const COUNT_UNITS = new Set(["serving", "piece", "cup", "bowl", "slice", "scoop", "glass", "plate"]);
+
+/** "2 pieces", "1 bowl", "150 g": a food amount with its unit, plural where English needs it. */
+export function amountLabel(quantity: number, unit: string, decimals = 1): string {
+  return `${fmt(quantity, decimals)} ${unit}${COUNT_UNITS.has(unit) && quantity !== 1 ? "s" : ""}`;
+}

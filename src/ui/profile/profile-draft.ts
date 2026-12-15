@@ -52,7 +52,9 @@ export function profileToDraft(p: UserProfile): ProfileDraft {
 export function draftToProfile(d: ProfileDraft): unknown {
   const imperial = d.unitSystem === "imperial";
   const height = num(d.height);
-  const rate = d.goal === "maintain" ? 0 : num(d.rate);
+  const typed = num(d.rate);
+  // People often type "-0.5" for a loss; the goal already gives the sign, so only the size counts.
+  const rate = d.goal === "maintain" ? 0 : typed === undefined ? undefined : Math.abs(typed);
   const rateKg = rate === undefined ? undefined : weightToKg(rate, d.unitSystem);
   return {
     id: d.id,

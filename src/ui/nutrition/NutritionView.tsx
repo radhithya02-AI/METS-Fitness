@@ -9,7 +9,7 @@ import { api } from "../api-client";
 import { DayNav } from "../components/DayNav";
 import { Button, Card, DeleteButton, FormMessages } from "../components/form";
 import { EmptyState, ErrorState, PageHeader, PageLoading } from "../components/states";
-import { fmt, nowTime, timeOf } from "../forms";
+import { amountLabel, fmt, nowTime, timeOf } from "../forms";
 import { HueDot, Meter } from "../components/metric";
 import { hueColor, MACROS, progressOf } from "../macros";
 import { useRequest } from "../use-request";
@@ -88,7 +88,7 @@ function MealCard({ meal, onEdit, onDeleted }: { meal: Stored<"meals">; onEdit: 
         {meal.items.map((i, n) => (
           <li key={n} className="flex justify-between gap-2 py-2">
             <span>
-              {i.name} <span className="text-muted">· {fmt(i.quantity)} {i.unit}</span>
+              {i.name} <span className="text-muted">· {amountLabel(i.quantity, i.unit)}</span>
             </span>
             <span className="font-mono text-xs text-muted">{i.kcal} kcal</span>
           </li>

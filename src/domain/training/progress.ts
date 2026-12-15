@@ -11,19 +11,19 @@ type Done = Pick<WorkoutSession, "localDate" | "status">;
 /** Days with at least one completed workout. Two sessions on one day count once against the plan. */
 const doneDays = (workouts: readonly Done[]) => new Set(workouts.filter((w) => w.status === "completed").map((w) => w.localDate));
 
-type WeekDay = { localDate: string; key: string | null; name: string | null; done: boolean; isToday: boolean; isPast: boolean };
+type WeekDay = { localDate: string; key: string | null; name: string | null; done: boolean; isToday: boolean; isPast: boolean; beforePlan: boolean };
 
 /** This week, Monday first: what's planned each day and what's been done. */
-export function weekProgress(plan: Pick<TrainingPlan, "schedule" | "days">, workouts: readonly Done[], today: string) {
+export function weekProgress(plan: Pick<TrainingPlan, "schedule" | "days"> & { startedOn?: string }, workouts: readonly Done[], today: string) {
   const done = doneDays(workouts);
   const monday = weekStart(today);
   const days: WeekDay[] = plan.schedule.map((_, i) => {
     const localDate = addDays(monday, i);
     const day = planDayOn(plan, localDate);
-    return { localDate, key: day?.key ?? null, name: day?.name ?? null, done: done.has(localDate), isToday: localDate === today, isPast: localDate < today };
+    return { localDate, key: day?.key ?? null, name: day?.name ?? null, done: done.has(localDate), isToday: localDate === today, isPast: localDate < today, beforePlan: plan.startedOn !== undefined && localDate < plan.startedOn };
   });
-  const planned = days.filter((d) => d.key).length;
-  const completed = days.filter((d) => d.key && d.done).length;
+  const planned = days.filter((d) => d.key && !d.beforePlan).length;
+  const completed = days.filter((d) => d.key && !d.beforePlan && d.done).length;
   // Sessions on rest days still count as work done, up to the plan.
   const extra = days.filter((d) => !d.key && d.done).length;
   return { days, planned, completed: Math.min(planned, completed + extra) };

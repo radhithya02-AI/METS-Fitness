@@ -159,12 +159,23 @@ function scheme(pattern: Pattern, focus: DayFocus, prefs: TrainingPrefs): Omit<P
   return { sets: 3, repsMin: 10, repsMax: 15, restSec: 75 };
 }
 
+/**
+ * Second days of a rotation (U2, L2, P2…) swap each lift for its partner, so the week trains the same
+ * muscles through different movements: bench ↔ incline, squat ↔ deadlift, and so on. Pairs swap both
+ * ways, so a day never ends up with the same exercise twice.
+ */
+const VARIANT: Partial<Record<Pattern, Pattern>> = Object.fromEntries(
+  ([["bench", "incline"], ["row", "cable_row"], ["squat", "deadlift"], ["hinge", "hip_thrust"], ["split_squat", "leg_press"], ["core", "core2"], ["triceps", "triceps2"], ["biceps", "hammer"]] as const).flatMap(([a, b]) => [[a, b], [b, a]]),
+);
+const isSecondDay = (key: string) => /\D2$/.test(key);
+
 /** How many exercises fit a session: about 9 minutes each including warm-up sets and rest. */
 const exerciseCount = (minutes: number, available: number) => Math.max(3, Math.min(available, Math.round(minutes / 9)));
 
 /** The coach's default day: exercises chosen for the equipment, trimmed to the session length. */
 export function coachDay(day: SplitDay, prefs: TrainingPrefs): PlanDay {
-  const patterns = day.focus === "custom" ? customPatterns(day.muscles) : DAY_PATTERNS[day.focus];
+  const base = day.focus === "custom" ? customPatterns(day.muscles) : DAY_PATTERNS[day.focus];
+  const patterns = day.focus !== "custom" && isSecondDay(day.key) ? base.map((p) => VARIANT[p] ?? p) : base;
   const chosen = patterns.slice(0, exerciseCount(prefs.sessionMinutes, patterns.length));
   const seen = new Set<string>();
   const exercises: PlannedExercise[] = [];

@@ -128,6 +128,7 @@ describe("profile and target drafts", () => {
     expect(userProfileInput.parse(draftToProfile(d))).toMatchObject({ heightCm: 177.8, goalRateKgPerWeek: -0.45 });
     expect(userProfileInput.parse(draftToProfile({ ...d, goal: "gain", rate: "0.5" })).goalRateKgPerWeek).toBe(0.23);
     expect(userProfileInput.parse(draftToProfile({ ...d, goal: "maintain", rate: "" })).goalRateKgPerWeek).toBe(0);
+    expect(userProfileInput.parse(draftToProfile({ ...d, unitSystem: "metric", height: "175", goal: "lose", rate: "-0.5" })).goalRateKgPerWeek).toBe(-0.5);
   });
   it("converts height and rate when the units change", () => {
     const d = { ...newProfileDraft("UTC"), height: "180", goal: "lose" as const, rate: "0.5" };
